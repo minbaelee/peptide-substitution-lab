@@ -24,7 +24,7 @@ python3 -m venv .venv
 .venv/bin/python verify_reproducibility.py
 ```
 
-환경과 입력 조건은 [분석 실행 설명서](analysis/README.md)에 적혀 있다. [결과 CSV](analysis/summary.csv), [결과 해석](analysis/RESULTS.md), [검증 기록](analysis/test_results.txt), [AI 사용 기록](analysis/AI_USAGE.md)을 함께 볼 수 있다.
+환경과 입력 조건은 [분석 실행 설명서](analysis/README.md)에 적혀 있다. [결과 CSV](analysis/summary.csv), [결과 해석](analysis/RESULTS.md), [검증 기록](analysis/test_results.txt)을 함께 볼 수 있다.
 
 ## 계산 결과
 
