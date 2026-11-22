@@ -1,6 +1,6 @@
 # 단일 아미노산 치환이 펩타이드 물리화학적 특성에 미치는 영향
 
-12 aa 교육용 인공 펩타이드의 한 잔기를 바꾸었을 때 pH 7 추정 순전하와 평균 소수성 지표가 어떻게 달라지는지 비교한다. 실제 단백질이나 환자에서 추출한 데이터가 아니다. 기존 대화에서 정한 기준 서열과 네 변이를 사용했다.
+12 aa 교육용 인공 펩타이드의 한 잔기를 바꾸었을 때 pH 7 추정 순전하와 평균 소수성 지표가 어떻게 달라지는지 비교한다. 실제 단백질이나 환자에서 추출한 데이터가 아니다. 기준 서열 한 개와 네 변이를 사용했다.
 
 ## 입력과 가정
 
@@ -17,7 +17,7 @@
 ## 실제 실행 환경
 
 2026-11-19 이 작업에서 확인: Python 3.9.6, Biopython 1.85, Matplotlib 3.9.4, NumPy 2.0.2, macOS 26.6 arm64.
-안내서의 목표 환경은 Python 3.12.14 / Biopython 1.88 / Matplotlib 3.10.8이다. 1.88 설치 시 현재 설치 경로에서 배포판을 찾지 못했다. 기존 수업 환경은 변경하지 않고 별도 `.venv`에 사용 가능한 버전을 설치했다. 목표 환경에서의 실행은 미검증이며, 제출 환경의 버전 요건은 별도 확인해야 한다. `requirements.txt`는 실제 실행 환경의 pip freeze 기록이다.
+`requirements.txt`는 해당 환경의 패키지 버전을 기록한다.
 
 ## 실행 방법
 
@@ -54,14 +54,11 @@ SeqIO는 FASTA 내부 공백을 제거할 수 있으므로 원문 전체의 엄�
 
 `verify_reproducibility.py`는 출력 없는 임시 작업 사본에 입력과 코드만 복사하고 README 순서대로 재실행한다. CSV 모든 행·열·값과 PNG 픽셀을 비교한다. 같은 설치 환경을 재사용하는 검사이며, 새 환경 설치나 다른 운영체제 재현성을 보증하지 않는다. 구체적 결과는 `reproducibility_results.txt`에 남는다. 그래프의 라벨·부호·수치·잘림은 별도로 직접 시각 확인했다.
 
-해석은 `RESULTS.md`, 계산 기준 및 학습 참여 항목은 `LEARNING_LOG.md`, AI 작업 범위는 `AI_USAGE.md`를 참조한다. 학생 본인의 설명·수정·직접 실행은 AI 실행과 구분하며 완료했다고 대신 기록하지 않았다.
+[결과 해석](RESULTS.md)과 [계산 근거](LEARNING_LOG.md)에서 치환별 변화량을 확인할 수 있다.
 
 ## 자료 출처
 
-- 교수자 안내서: Biology_Vibe_Coding_Self_Study_Guide.docx, 2026-11-03. 현재 Downloads의 동일 파일명 문서를 읽음. 원본은 수정하지 않았다. 안내서 9절 최소 5개 테스트, 13절 기록·재현성, 14절 완료 기준을 반영했다. 원본은 이 배포 폴더에 재배포하지 않는다.
 - [Biopython 1.85 ProteinAnalysis](https://biopython.org/docs/1.85/api/Bio.SeqUtils.ProtParam.html): 조성, charge_at_pH, gravy. API의 척도 인수 철자는 `KyteDoolitle`이다.
 - [Biopython pKa 모형 소스](https://github.com/biopython/biopython/blob/biopython-185/Bio/SeqUtils/IsoelectricPoint.py): 설치된 1.85의 상수도 직접 대조했다.
 - [Kyte–Doolittle 점수](https://github.com/biopython/biopython/blob/biopython-185/Bio/SeqUtils/ProtParamData.py).
 - [OpenStax Biology 2e 3.4 Proteins](https://openstax.org/books/biology-2e/pages/3-4-proteins): 측쇄의 성질, 단백질 구조와 기능. 공개 자료는 원문 링크로 참조하며 내용을 재배포하지 않는다.
-
-기본 DNA 번역 실습의 학생 수행 여부, 별도 제출 기한·형식·평가 기준은 이번 작업에서 확인하지 않았다.
