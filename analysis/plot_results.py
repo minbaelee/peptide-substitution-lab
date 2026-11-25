@@ -24,7 +24,10 @@ def load_plot_data(path):
             charge, gravy = float(row["charge_pH7"]), float(row["gravy"])
             if not math.isfinite(charge) or not math.isfinite(gravy):
                 raise ValueError("Non-finite plot value")
-            labels.append(row["record_no"] + ": " + row["sequence_id"].replace("variant_", ""))
+            name = row["sequence_id"]
+            if name.startswith("variant_"):
+                name = name[len("variant_"):]
+            labels.append(row["record_no"] + ": " + name)
             charges.append(charge)
             gravies.append(gravy)
     return labels, charges, gravies
@@ -32,7 +35,9 @@ def load_plot_data(path):
 
 def make_plot(csv_path, output):
     labels, charges, gravies = load_plot_data(csv_path)
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.8), layout="constrained")
+    horizontal = len(labels) > 8 or any(len(label) > 18 for label in labels)
+    height = max(4.8, 1.6 + 0.28 * len(labels)) if horizontal else 4.8
+    fig, axes = plt.subplots(1, 2, figsize=(11, height), layout="constrained")
     if not labels:
         # 이전 결과가 정상 출력처럼 남지 않도록 명확한 빈 결과 그림으로 교체한다.
         for ax in axes:
@@ -42,15 +47,27 @@ def make_plot(csv_path, output):
         for ax, values, title, ylabel in zip(
                 axes, [charges, gravies], ["Estimated net charge at pH 7", "Kyte-Doolittle GRAVY"],
                 ["Net charge (elementary charge units)", "Mean hydropathy score (dimensionless)"]):
-            bars = ax.bar(labels, values, color=["#687c91", "#337eb8", "#d48836", "#479485", "#926caf"])
-            ax.axhline(0, color="#444444", linewidth=0.8)
-            ax.bar_label(bars, fmt="%.4f", padding=5, fontsize=10)
-            ax.margins(y=0.25)
+            colors = ["#687c91", "#337eb8", "#d48836", "#479485", "#926caf"]
+            if horizontal:
+                names = [label if len(label) <= 28 else label[:25] + "..." for label in labels]
+                bars = ax.barh(range(len(names)), values, color=colors)
+                ax.set_yticks(range(len(names)), labels=names, parse_math=False)
+                ax.invert_yaxis()
+                ax.axvline(0, color="#444444", linewidth=0.8)
+                ax.set_xlabel(ylabel)
+                ax.margins(x=0.28, y=0.025)
+                if ax is axes[1]:
+                    ax.tick_params(axis="y", labelleft=False)
+            else:
+                bars = ax.bar(range(len(labels)), values, color=colors)
+                ax.set_xticks(range(len(labels)), labels=labels, rotation=25, parse_math=False)
+                ax.axhline(0, color="#444444", linewidth=0.8)
+                ax.set_ylabel(ylabel)
+                ax.margins(y=0.25)
+            ax.bar_label(bars, fmt="%.4f", padding=4, fontsize=9)
             ax.set_title(title)
-            ax.set_ylabel(ylabel)
-            ax.tick_params(axis="x", rotation=25)
             ax.spines[["top", "right"]].set_visible(False)
-    fig.suptitle("Single amino acid substitutions in a synthetic 12-aa peptide", fontsize=14)
+    fig.suptitle("Peptide comparison: net charge and mean hydropathy", fontsize=14)
     fig.savefig(output, dpi=180)
     plt.close(fig)
     print("Saved", output, "valid rows:", len(labels))

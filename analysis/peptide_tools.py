@@ -17,6 +17,9 @@ def analyze_peptide(sequence_id, raw_sequence):
     if not sequence:
         row["status"] = "empty_sequence"
         return row
+    if not raw_sequence.isascii():
+        row["status"] = "invalid_character"
+        return row
     for aa in sequence:
         if aa not in STANDARD_AA:
             row["status"] = "invalid_character"
