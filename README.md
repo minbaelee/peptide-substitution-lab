@@ -4,13 +4,13 @@
 
 ## 웹 실험실 실행
 
-Python 3가 설치된 환경에서 저장소의 최상위 폴더를 열고 다음 명령을 실행한다.
+GitHub의 **Code → Download ZIP**으로 받은 파일을 모두 풀고, Python 3와 최신 브라우저가 있는 컴퓨터에서 압축을 푼 폴더를 연다. Mac·Linux에서는 다음 명령을, Windows에서는 `py -3 web/launch.py`를 실행한다. 웹 방식은 분석 패키지를 따로 설치할 필요가 없다.
 
 ```sh
 python3 web/launch.py
 ```
 
-Mac에서는 `web/실험실 열기.command`를 더블 클릭해도 된다. 브라우저가 열리면 다섯 서열을 자동 계산한다. 기준 서열의 **2번 K**를 선택하고 **순전하**와 **GRAVY**를 차례로 눌러 비교한다. FASTA를 수정해 다시 분석하거나 결과를 CSV와 PNG로 저장할 수 있다. 필요한 웹 실행 파일은 `web/dist/runtime/`에 포함되어 있다. [웹 실행 안내](web/README.md)
+Mac에서는 `web/실험실 열기.command`를 더블 클릭해도 된다. 브라우저가 열리면 다섯 서열을 자동 계산한다. 기준 서열의 **2번 K**를 선택하고 **순전하**와 **GRAVY**를 차례로 눌러 비교한다. **내 서열로 실험**에서 기준과 치환을 지정하거나 **파일 열기**로 새 FASTA를 골라 **분석 실행**을 누른다. 결과를 CSV와 PNG로 저장할 수 있다. 필요한 웹 실행 파일은 `web/dist/runtime/`에 포함되어 있다. [웹 실행 안내](web/README.md)
 
 ## Python 분석과 검증
 
@@ -23,6 +23,19 @@ python3 -m venv .venv
 .venv/bin/python test_peptide.py
 .venv/bin/python verify_reproducibility.py
 ```
+
+Python 분석은 3.12로 검증했다. Windows에서는 `py -3.12 -m venv .venv`로 환경을 만들고 위 명령의 `.venv/bin/python`을 `.venv\Scripts\python.exe`로 바꾼다.
+
+### 다른 데이터로 확인하기
+
+웹에서 [새 FASTA](analysis/new_peptides.fasta)를 열거나, 위와 같은 `analysis` 폴더에서 다음 명령을 실행한다. 마지막 두 명령의 파일명으로 자신의 FASTA와 출력 위치를 지정할 수 있다.
+
+```sh
+.venv/bin/python run_analysis.py --input new_peptides.fasta --output new.csv
+.venv/bin/python plot_results.py --input new.csv --output new.png
+```
+
+기준 `GASGKT`와 두 변이가 모두 정상으로 표시된다. S3L의 순전하 변화량은 0, GRAVY 변화량은 +0.7667이다. K5E에서는 순전하가 약 1.9962 e 감소한다. FASTA에서 `reference`라는 ID가 있으면 그 서열, 없으면 첫 레코드가 기준이다. 나머지 레코드에는 원하는 이름을 쓰고, 각각 기준과 한 자리만 다르게 입력한다.
 
 환경과 입력 조건은 [분석 실행 설명서](analysis/README.md)에 적혀 있다. [결과 CSV](analysis/summary.csv), [결과 해석](analysis/RESULTS.md), [검증 기록](analysis/test_results.txt)을 함께 볼 수 있다.
 
