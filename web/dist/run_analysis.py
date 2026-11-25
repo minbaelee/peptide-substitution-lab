@@ -1,11 +1,11 @@
 """FASTA → 설계 검사 → CSV. 오류행도 순서대로 보존한다."""
 import argparse
 import csv
-from Bio import SeqIO
+from Bio.SeqIO.FastaIO import SimpleFastaParser
 from peptide_tools import analyze_peptide, validate_design, COLUMNS
 
 
-def read_and_analyze(path):
+def read_fasta_rows(path):
     rows = []
     seen = set()
     with open(path, encoding="utf-8") as handle:
@@ -16,22 +16,64 @@ def read_and_analyze(path):
                     raise ValueError("FASTA must start with a header (>)")
                 break
         handle.seek(0)
-        for number, record in enumerate(SeqIO.parse(handle, "fasta"), start=1):
-            row = analyze_peptide(record.id, str(record.seq))
+        for number, (header, sequence) in enumerate(SimpleFastaParser(handle), start=1):
+            words = header.split(maxsplit=1)
+            sequence_id = words[0] if words else ""
+            row = analyze_peptide(sequence_id, "".join(sequence.split()))
             row["record_no"] = number
-            if row["status"] == "ok":
-                if record.id in seen:
-                    row["status"] = "duplicate_id"
-                else:
-                    row["status"] = validate_design(record.id, row["sequence"])
-            seen.add(record.id)
-            if row["status"] != "ok":
-                for field in ["K_count", "E_count", "charge_pH7", "gravy"]:
-                    row[field] = ""
+            if not sequence_id:
+                row["status"] = "empty_id"
+            elif sequence_id in seen and row["status"] == "ok":
+                row["status"] = "duplicate_id"
+            seen.add(sequence_id)
             rows.append(row)
     if not rows:
         raise ValueError("No FASTA records")
     return rows
+
+
+def clear_failed_values(rows):
+    for row in rows:
+        if row["status"] != "ok":
+            for field in ("K_count", "E_count", "charge_pH7", "gravy"):
+                row[field] = ""
+
+
+def read_and_analyze(path):
+    """원래 과제의 고정 설계로 검사하는 명령줄 진입점."""
+    rows = read_fasta_rows(path)
+    for row in rows:
+        if row["status"] == "ok":
+            row["status"] = validate_design(row["sequence_id"], row["sequence"])
+    clear_failed_values(rows)
+    return rows
+
+
+def compare_input_reference(path):
+    """입력 안에서 기준을 정하고, 서열을 대조해 단일 치환 위치를 찾는다."""
+    rows = read_fasta_rows(path)
+    reference = next((r for r in rows if r["sequence_id"] == "reference"), rows[0])
+    base = reference["sequence"]
+    changes = {}
+    for row in rows:
+        if row is reference or row["status"] != "ok":
+            continue
+        sequence = row["sequence"]
+        if reference["status"] != "ok":
+            row["status"] = "invalid_reference"
+        elif len(sequence) != len(base):
+            row["status"] = "length_mismatch"
+        else:
+            differences = [i for i, (old, new) in enumerate(zip(base, sequence)) if old != new]
+            if not differences:
+                row["status"] = "identical_to_reference"
+            elif len(differences) > 1:
+                row["status"] = "not_single_substitution"
+            else:
+                i = differences[0]
+                changes[row["record_no"]] = {"position": i + 1, "old": base[i], "new": sequence[i]}
+    clear_failed_values(rows)
+    return rows, reference["record_no"], changes
 
 
 def write_summary(rows, path):
