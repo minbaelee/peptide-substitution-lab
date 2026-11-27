@@ -2,6 +2,22 @@
 
 12개 아미노산으로 이루어진 인공 펩타이드에서 한 잔기를 바꾸면 pH 7 순전하와 평균 소수성이 얼마나 달라질까? 이 프로젝트는 기준 서열 `AKLEVGSFDAKL`과 네 가지 단일 치환(K2E, E4K, L3D, S7L)을 Biopython으로 분석한다. 같은 계산을 웹 브라우저 또는 Python에서 실행할 수 있다.
 
+## 실험값으로 비교하는 결합 친화도
+
+기존 비공개 웹 실험실의 [결합 분석 화면](https://peptide-substitution-lab-minbya.vrbc8hbspd.chatgpt.site/affinity.html)을 열거나, 아래의 로컬 실행 방법으로 시작한다.
+
+웹의 **결합 분석**에서 공개된 6잔기 펩타이드 290종의 측정 해리상수(Kd)를 비교한다. 같은 단백질에 대한 Kd가 작을수록 친화도가 높다. 기본 기준 `HFFTRF`에서 `HFFTRL`을 선택하면 한 자리가 다르고 Kd 비는 3.05배다. `AFDTYL`은 네 자리가 다르지만 비는 1.09배다. 산점도, 순위상관과 41,905개 쌍의 거리별 중앙 배율을 재계산한다. 별도 문헌 사례에서는 12잔기 펩타이드의 아미노산 순서와 열변성 온도의 관계를 살펴본다.
+
+**내 CSV 입력**에서 같은 결합 상대와 조건의 데이터를 넣을 수 있다. 필수 열은 `sequence_id,sequence,kd_uM`이다. Python에서는 아래 명령으로 같은 분석을 재현한다. [데이터 출처와 계산 원리](analysis/AFFINITY_DATA.md)
+
+```sh
+cd analysis
+python affinity_analysis.py --input affinity_example.csv --reference HFFTRF --output affinity_results.csv
+python test_affinity.py
+```
+
+위 명령은 아래에서 설명하는 패키지를 설치한 Python 환경에서 실행한다.
+
 ## 웹 실험실 실행
 
 GitHub의 **Code → Download ZIP**으로 받은 파일을 모두 풀고, Python 3와 최신 브라우저가 있는 컴퓨터에서 압축을 푼 폴더를 연다. Mac·Linux에서는 다음 명령을, Windows에서는 `py -3 web/launch.py`를 실행한다. 웹 방식은 분석 패키지를 따로 설치할 필요가 없다.
