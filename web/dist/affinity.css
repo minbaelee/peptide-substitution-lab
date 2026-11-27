@@ -1,0 +1,28 @@
+.affinity {padding-bottom:2.5rem;max-width:1160px}
+.opening {padding:2.6rem 0 1rem}
+.opening h1 {font-size:clamp(2rem,4.1vw,3.3rem);max-width:22em}
+.opening>p:not(.course) {margin-top:.85rem;color:var(--muted)}
+.toolbar,.head,.selector {display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}
+.toolbar {margin:1.2rem 0 .6rem}
+.affinity button,.affinity select,.affinity input[type=file] {font:inherit}
+.toolbar button,.primary {border:1px solid #a4c0b1;background:white;color:var(--deep);padding:.5rem .9rem;border-radius:7px;font-weight:650}
+.toolbar a,.sources a,.literature a {color:var(--accent)}
+.toolbar #custom,.primary {background:var(--accent);border-color:var(--accent);color:white}
+.affinity .panel {margin:1rem 0 0;padding:1.3rem 1.55rem;background:white;border:1px solid var(--line);border-radius:12px}
+.head {justify-content:space-between}.head span,.note,.sources {font-size:.93rem;color:var(--muted)}
+.pair,.columns {display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.pair {margin:1rem 0}.pair label,dialog label {display:grid;gap:.3rem;font-weight:650}
+.affinity select {padding:.45rem .6rem;background:white;border:1px solid #9cb4a9;border-radius:5px;max-width:100%;color:var(--ink)}
+.pair label,.columns>section {min-width:0}.selector,.literature p,.note,.highlight {margin-top:.8rem}
+.hscroll {max-width:100%;overflow-x:auto;margin-top:.65rem}
+.affinity table {border-collapse:collapse;width:100%;font-size:.95rem;min-width:0}
+.affinity td,.affinity th {text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--line);white-space:nowrap}
+.affinity th {background:#f0f5f1}.affinity .highlight {font-weight:700;color:var(--deep)}
+#scatter {display:block;width:100%;height:auto;margin-top:.75rem}
+.affinity summary {cursor:pointer;font-size:1.05rem;font-weight:700}
+.sources {margin:1.2rem 0}
+.affinity dialog {width:min(600px,94vw);padding:1.5rem;border:1px solid var(--line);border-radius:12px}
+.affinity dialog form {display:grid;gap:.7rem}.affinity dialog textarea {resize:vertical;min-height:9rem;width:100%;font: .94rem var(--mono);border:1px solid #9cb4a9;border-radius:5px;padding:.6rem}
+#status.error {color:#a63823}
+@media(max-width:760px){.affinity .columns{grid-template-columns:1fr;gap:0}.affinity .panel {padding:1rem}.opening {padding-top:1.5rem}}
+@media(max-width:480px){.pair{grid-template-columns:1fr}.affinity .toolbar{gap:.45rem}.affinity table {font-size:.88rem}}

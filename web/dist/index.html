@@ -6,7 +6,7 @@
 <link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><script defer src="./app.js"></script><script defer src="./design.js"></script>
 </head>
 <body>
-<header><div class="frame mast"><a class="brand" href="#lab" aria-label="Peptide Lab 실험실"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Peptide<span class="brand-light">Lab</span></a><nav aria-label="주요 메뉴"><a class="nav-active" href="#lab">실험실</a><button id="open-method" type="button">계산 원리</button></nav></div></header>
+<header><div class="frame mast"><a class="brand" href="#lab" aria-label="Peptide Lab 실험실"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Peptide<span class="brand-light">Lab</span></a><nav aria-label="주요 메뉴"><a class="nav-active" href="#lab">실험실</a><a href="./affinity.html">결합 분석</a><button id="open-method" type="button">계산 원리</button></nav></div></header>
 <main id="lab" class="frame">
 <section class="hero" aria-labelledby="title"><div class="intro"><p class="course">프로그래밍기반데이터분석</p><h1 id="title">펩타이드 치환 실험실</h1><p>아미노산 하나를 바꾸면 무엇이 달라질까?<br>기준 서열을 정하고 한 자리씩 바꿔 순전하와 평균 소수성을 비교해 보세요.</p></div>
 <div class="molecule"><div class="molecule-head"><strong>기준 서열 <span id="base-id"></span></strong><span id="base-length"></span></div><div id="residues" aria-label="기준 서열과 치환 위치"></div><div class="molecule-foot"><span id="site-hint"></span><span id="site-choice"></span></div><div id="sequence-pages" hidden><button type="button" id="prev-page">이전</button><span id="sequence-range"></span><button type="button" id="next-page">다음</button></div></div></section>
