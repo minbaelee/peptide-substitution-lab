@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>펩타이드 3D 구조 보기 · Peptide Lab</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./structure.css">
+<script defer src="./3Dmol-3.0.0.min.js"></script><script defer src="./structure.js?v=1"></script></head>
+<body><header><div class="frame mast"><a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Peptide<span class="brand-light">Lab</span></a><nav aria-label="주요 메뉴"><a href="./index.html">실험실</a><a href="./affinity.html">결합 분석</a><a href="./structure.html" class="nav-active" aria-current="page">구조 보기</a></nav></div></header>
+<main class="frame structure"><section class="opening"><p class="course">프로그래밍기반데이터분석</p><h1>펩타이드 3D 구조 보기</h1><p>만든 서열을 입체 모형으로 살펴보거나, PDB 파일에 기록된 원자 좌표를 열어 보세요.</p><a class="inputjump" href="#inputs">서열 입력 · PDB 열기</a></section>
+<div class="layout"><aside class="settings" id="inputs"><h2>구조 입력</h2>
+<form id="sequence-form"><label for="seq">아미노산 서열</label><textarea id="seq" spellcheck="false" rows="3">AKLEVGSFDAKL</textarea>
+<label for="backbone">모형의 골격 형태</label><select id="backbone"><option value="extended">펼친 사슬</option><option value="helix">이상적인 α나선</option></select>
+<button class="go">서열로 3D 모형 만들기</button></form>
+<p class="help">1~200잔기. 선택한 각도로 골격을 만들고 곁사슬을 붙입니다. 실제 접힘과 결합력은 별도 실험으로 확인해야 합니다.</p>
+<div class="file"><h2>PDB 좌표</h2><button id="open">PDB 파일 열기</button><input type="file" id="pdb" accept=".pdb,.ent,text/plain" hidden><button id="example">유비퀴틴 예제 열기</button><p class="help">파일은 이 브라우저에서 읽습니다. 여러 모델이 있으면 첫 번째 모델을 표시합니다.</p></div></aside>
+<section class="scene"><div class="scenehead"><div><p id="kind">3D 보기</p><h2 id="caption">구조를 준비하고 있습니다</h2></div><label for="style">표시 방식 <select id="style"><option value="atoms">원자와 결합</option><option value="cartoon">리본</option></select></label></div>
+<div class="stage"><div id="viewer" role="img" aria-label="회전 가능한 분자 모형"></div></div>
+<div class="viewbar"><span>드래그로 회전 · 휠이나 두 손가락으로 확대</span><div><button id="in" aria-label="확대">＋</button><button id="out" aria-label="축소">−</button><button id="fit">전체 보기</button></div></div>
+<p id="status" role="status" aria-live="polite"></p>
+<div class="respanel"><h3>잔기 살펴보기</h3><div class="pick"><label>사슬<select id="chain" disabled></select></label><label>잔기<select id="residue" disabled></select></label><button id="focus" disabled>선택 잔기 확대</button></div><p id="selected">구조에서 잔기를 클릭하거나 목록에서 선택하세요.</p><p id="changes" hidden></p></div></section></div>
+<p class="credits">유비퀴틴 예제는 사람 단백질의 X선 구조입니다. <a href="https://www.rcsb.org/structure/1UBQ">RCSB PDB 1UBQ</a> · <a href="https://biopython.org/docs/1.85/api/Bio.PDB.PICIO.html">Biopython 좌표 생성</a> · <a href="https://3dmol.org/">3Dmol.js</a> · <a href="./3Dmol-LICENSE.txt">소프트웨어 라이선스</a></p>
+</main></body></html>

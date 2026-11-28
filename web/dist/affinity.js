@@ -47,6 +47,8 @@ function table(container, headings, rows) {
 function showComparison() {
   const reference = result.rows.find(row => row.sequence_id === result.reference_id);
   const other = result.rows.find(row => row.sequence_id === el('other').value);
+  el('ref-model').href = './structure.html#' + new URLSearchParams({seq:reference.sequence});
+  el('var-model').href = './structure.html#' + new URLSearchParams({seq:other.sequence,ref:reference.sequence});
   table(el('pairTable'), ['구분','서열','Kd (µM)','순전하 (e)','GRAVY'], [reference,other].map((r,i) =>
     [i ? '비교' : '기준',r.sequence,prettyKd(r.kd_uM),format(r.charge_pH7,4),format(r.gravy,4)]));
   const sites = other.differences == null ? '길이가 다릅니다.' : '서로 다른 자리 '+other.differences+'개.';

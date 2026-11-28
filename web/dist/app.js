@@ -79,6 +79,11 @@ function renderFocus() {
   const base = currentReference();
   const changed = result?.rows.find(row => row.record_no === selected);
   const sub = result?.changes[selected];
+  const referenceLink = $('ref-model'), variantLink = $('var-model');
+  referenceLink.hidden = !base;
+  variantLink.hidden = !base || !changed || !sub;
+  if (base) referenceLink.href = './structure.html#' + new URLSearchParams({seq:base.sequence});
+  if (!variantLink.hidden) variantLink.href = './structure.html#' + new URLSearchParams({seq:changed.sequence, ref:base.sequence});
   if (!base || !changed || !sub) {
     $('focus-title').textContent = '기준 대비 변화량';
     $('focus-text').textContent = base ? '한 자리가 다른 서열을 추가하면 기준과의 차이를 비교할 수 있습니다.' : '분석 후 선택한 치환의 변화량이 표시됩니다.';
