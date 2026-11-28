@@ -1,6 +1,8 @@
 # 펩타이드 치환 실험실
 
-12개 아미노산으로 이루어진 인공 펩타이드에서 한 잔기를 바꾸면 pH 7 순전하와 평균 소수성이 얼마나 달라질까? 이 프로젝트는 기준 서열 `AKLEVGSFDAKL`과 네 가지 단일 치환(K2E, E4K, L3D, S7L)을 Biopython으로 분석한다. 같은 계산을 웹 브라우저 또는 Python에서 실행할 수 있다.
+아미노산의 종류나 순서가 바뀌면 펩타이드의 어느 부분이 달라질까? 같은 길이의 두 서열을 정렬해 바뀐 자리를 표시하고, 곁사슬의 성질을 해석한다.
+
+**발표 시연**은 [접힘 실험 예제](https://peptide-substitution-lab-minbya.vrbc8hbspd.chatgpt.site/?example=trpzip#interpretation)에서 시작한다. trpzip1과 trpzip2는 글리신과 아스파라긴의 순서만 다르다. 두 서열의 평균 소수성은 같다. 연구진이 NMR로 확인한 두 구조는 모두 β-헤어핀이며, 사슬 가운데가 꺾이는 형태와 열변성 실험에서 관찰한 안정성이 달랐다. 그림의 주황색은 6·7번, 붉은 점은 6번 주사슬 카보닐 산소다. 화면에서 각 실험 구조를 열어 회전시킬 수 있다. 임의 입력에는 서열로 확인한 결과만 표시한다. [원 논문 그림 3B·표 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC33255/) · [공개 FASTA 예제](analysis/trpzip.fasta)
 
 ## 만든 펩타이드를 3D로 보기
 
@@ -10,7 +12,7 @@
 
 ## 실험값으로 비교하는 결합 친화도
 
-기존 비공개 웹 실험실의 [결합 분석 화면](https://peptide-substitution-lab-minbya.vrbc8hbspd.chatgpt.site/affinity.html)을 열거나, 아래의 로컬 실행 방법으로 시작한다.
+공개 웹 실험실의 [결합 분석 화면](https://peptide-substitution-lab-minbya.vrbc8hbspd.chatgpt.site/affinity.html)을 열거나, 아래의 로컬 실행 방법으로 시작한다.
 
 웹의 **결합 분석**에서 공개된 6잔기 펩타이드 290종의 측정 해리상수(Kd)를 비교한다. 같은 단백질에 대한 Kd가 작을수록 친화도가 높다. 기본 기준 `HFFTRF`에서 `HFFTRL`을 선택하면 한 자리가 다르고 Kd 비는 3.05배다. `AFDTYL`은 네 자리가 다르지만 비는 1.09배다. 산점도, 순위상관과 41,905개 쌍의 거리별 중앙 배율을 재계산한다. 별도 문헌 사례에서는 12잔기 펩타이드의 아미노산 순서와 열변성 온도의 관계를 살펴본다.
 
@@ -57,7 +59,7 @@ Python 분석은 3.12로 검증했다. Windows에서는 `py -3.12 -m venv .venv`
 .venv/bin/python plot_results.py --input new.csv --output new.png
 ```
 
-기준 `GASGKT`와 두 변이가 모두 정상으로 표시된다. S3L의 순전하 변화량은 0, GRAVY 변화량은 +0.7667이다. K5E에서는 순전하가 약 1.9962 e 감소한다. FASTA에서 `reference`라는 ID가 있으면 그 서열, 없으면 첫 레코드가 기준이다. 나머지 레코드에는 원하는 이름을 쓰고, 각각 기준과 한 자리만 다르게 입력한다.
+기준 `GASGKT`와 두 변이가 모두 정상으로 표시된다. S3L의 순전하 변화량은 0, GRAVY 변화량은 +0.7667이다. K5E에서는 순전하가 약 1.9962 e 감소한다. FASTA에서 `reference`라는 ID가 있으면 그 서열, 없으면 첫 레코드가 기준이다. 나머지 레코드에는 원하는 이름을 쓰고, 각각 기준과 길이가 같고 한 자리 이상 다르게 입력한다. 길이가 다른 레코드는 치환 위치를 정하지 않고 오류로 표시한다.
 
 환경과 입력 조건은 [분석 실행 설명서](analysis/README.md)에 적혀 있다. [결과 CSV](analysis/summary.csv), [결과 해석](analysis/RESULTS.md), [검증 기록](analysis/test_results.txt)을 함께 볼 수 있다.
 
