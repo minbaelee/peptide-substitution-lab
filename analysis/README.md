@@ -40,11 +40,11 @@ Windows에서는 `.venv/bin/python` 대신 `.venv\Scripts\python.exe`를 사용�
 `peptides.fasta` → `peptide_tools.py`의 한 서열 분석과 설계 검사 → `run_analysis.py`가 `summary.csv` 저장 → `plot_results.py`가 CSV를 다시 읽어 `peptide_comparison.png` 저장.
 
 CSV 열 순서: `record_no,sequence_id,sequence,aa_length,status,K_count,E_count,charge_pH7,gravy`.
-레코드 번호는 1부터, 길이는 aa 단위다. K/E 개수는 정수, 순전하/GRAVY는 실수다. CSV에서는 문자열로 읽히므로 그래프 단계에서 float로 변환한다. 분석 함수는 표준 아미노산 20종의 비어 있지 않은 서열을 다룬다. 기본 실행은 입력에서 `reference`라는 ID를 찾고, 없으면 첫 레코드를 기준으로 정한다. 다른 레코드는 같은 길이이고 정확히 한 자리가 다르면 비교할 수 있다. 원래 다섯 예제의 고정 ID와 치환 위치까지 검사하려면 `--example-design`을 추가한다.
+레코드 번호는 1부터, 길이는 aa 단위다. K/E 개수는 정수, 순전하/GRAVY는 실수다. CSV에서는 문자열로 읽히므로 그래프 단계에서 float로 변환한다. 분석 함수는 표준 아미노산 20종의 비어 있지 않은 서열을 다룬다. 기본 실행은 입력에서 `reference`라는 ID를 찾고, 없으면 첫 레코드를 기준으로 정한다. 다른 레코드는 같은 길이이고 한 자리 이상 다르면 비교할 수 있다. 원래 다섯 예제의 고정 ID와 치환 위치까지 검사하려면 `--example-design`을 추가한다.
 
 ## 입력 오류
 
-FASTA의 ID는 헤더의 첫 단어다. 빈 ID·빈 서열·비표준 문자·중복 ID는 결과표에서 오류가 된다. 기준과 같은 서열, 길이가 다른 서열, 두 자리 이상 다른 서열도 구분한다. 기준 자체에 오류가 있으면 해당 기준으로 변화를 계산할 수 없다. 오류 행은 입력 순서대로 남기고 계산값은 비운다. 빈 파일과 첫 헤더 앞의 잘못된 텍스트는 예외로 중단한다. 그래프는 오류행을 제외하고 해당 번호를 출력하며, 정상 행이 없으면 `No valid rows` 그림을 저장해 오래된 결과의 혼동을 막는다. 열 이름 불일치, 빈 숫자, NaN/무한대는 거부한다.
+FASTA의 ID는 헤더의 첫 단어다. 빈 ID·빈 서열·비표준 문자·중복 ID는 결과표에서 오류가 된다. 일반 비교는 한 자리 이상 다른 모든 같은 길이 서열을 처리한다. 기준과 같은 서열이나 길이가 다른 서열은 오류로 표시한다. 기준 자체에 오류가 있으면 해당 기준으로 변화를 계산할 수 없다. 오류 행은 입력 순서대로 남기고 계산값은 비운다. 빈 파일과 첫 헤더 앞의 잘못된 텍스트는 예외로 중단한다. 그래프는 오류행을 제외하고 해당 번호를 출력하며, 정상 행이 없으면 `No valid rows` 그림을 저장해 오래된 결과의 혼동을 막는다. 열 이름 불일치, 빈 숫자, NaN/무한대는 거부한다.
 
 ## 검증과 결과
 
@@ -60,3 +60,7 @@ FASTA의 ID는 헤더의 첫 단어다. 빈 ID·빈 서열·비표준 문자·�
 - [Biopython pKa 모형 소스](https://github.com/biopython/biopython/blob/biopython-185/Bio/SeqUtils/IsoelectricPoint.py): 설치된 1.85의 상수도 직접 대조했다.
 - [Kyte–Doolittle 점수](https://github.com/biopython/biopython/blob/biopython-185/Bio/SeqUtils/ProtParamData.py).
 - [OpenStax Biology 2e 3.4 Proteins](https://openstax.org/books/biology-2e/pages/3-4-proteins): 측쇄의 성질, 단백질 구조와 기능. 공개 자료는 원문 링크로 참조하며 내용을 재배포하지 않는다.
+
+## 두 자리의 순서가 바뀐 접힘 사례
+
+`python run_analysis.py --input trpzip.fasta --output trpzip.csv`로 전체 지표를 재계산한다. 차이는 6번 G→N, 7번 N→G다. 웹에서 두 실험 구조를 열고 중앙 회전을 비교할 수 있다. [실험 조건과 출처](AFFINITY_DATA.md)

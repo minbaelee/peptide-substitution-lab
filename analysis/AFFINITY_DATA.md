@@ -13,3 +13,5 @@ Zhao와 Grigoryan(2023)이 공개한 MBP–N2P2 융합 단백질 실험의 432 �
 ## 접힘 사례
 
 Cochran 등(2001)의 trpzip1과 trpzip2는 각각 SWTWEGNKWTWK와 SWTWENGKWTWK이다. 두 서열의 전체 GRAVY는 −1.75로 같지만 논문 표 2에 보고된 pH 7 열변성 중간온도는 323.0 K와 345.0 K다. 둘 다 β-헤어핀을 형성하며 회전 구조와 열적 안정성이 다르다. 논문의 펩타이드는 C말단이 아미드화되어 있어 자유 말단을 가정한 코드의 절대 전하와 직접 대조하기 어렵다. [원 논문 표 1·2](https://pmc.ncbi.nlm.nih.gov/articles/PMC33255/)
+
+두 실험 구조는 정정 후 등록된 [1LE0](https://www.rcsb.org/structure/1LE0)과 [1LE1](https://www.rcsb.org/structure/1LE1)의 첫 NMR 모델이다. 그림은 6·7번 이외 Cα 10개를 최소제곱 정렬해 동일한 배율과 방향으로 투영한 주사슬 도식이다. 주황은 6·7번, 붉은 점은 6번 카보닐 산소다. NMR 시료는 pH 5.5에서 측정했다. [구조 정정](https://pmc.ncbi.nlm.nih.gov/articles/PMC124263/)
