@@ -7,9 +7,9 @@ from Bio.SeqUtils.ProtParamData import kd
 from run_analysis import compare_input_reference, write_summary
 
 
-def run_lab(fasta):
+def run_lab(fasta, *, multiple=False):
     Path('input.fasta').write_text(fasta, encoding='utf-8')
-    rows, reference_no, changes = compare_input_reference('input.fasta')
+    rows, reference_no, changes = compare_input_reference('input.fasta', multiple=multiple)
     write_summary(rows, 'summary.csv')
     with open('summary.csv', encoding='utf-8', newline='') as file:
         csv_text = file.read()

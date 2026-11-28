@@ -26,6 +26,9 @@ function currentReference() {
   return result?.rows.find(row => row.record_no === result.reference_no && row.status === 'ok');
 }
 function changeName(change) { return change.old + change.position + change.new; }
+function changeLabel(sites) {
+  return sites.length <= 2 ? sites.map(changeName).join(' · ') : changeName(sites[0]) + ' 외 ' + (sites.length - 1) + '곳';
+}
 function sign(value) {return (value > 0 ? '+' : '') + value.toFixed(4).replace('-', '−');}
 function status(text, isError = false) {
   $('status').textContent = text;
@@ -34,7 +37,7 @@ function status(text, isError = false) {
 function pick(recordNo) {
   selected = recordNo;
   const change = result?.changes[recordNo];
-  if (change) pageStart = Math.floor((change.position - 1) / pageSize) * pageSize;
+  if (change) pageStart = Math.floor((change[0].position - 1) / pageSize) * pageSize;
   makeSequence();
   renderChart();
 }
@@ -46,7 +49,7 @@ function makeSequence() {
   $('base-id').textContent = base && base.sequence_id !== 'reference' ? base.sequence_id : '';
   $('sequence-pages').hidden = !base || base.sequence.length <= pageSize;
   const active = result?.changes[selected];
-  $('site-choice').textContent = active ? changeName(active) : '';
+  $('site-choice').textContent = active ? changeLabel(active) : '';
   if (!base) {
     $('site-hint').textContent = result ? '입력창에서 기준 서열의 오류를 확인하세요.' : '분석을 실행하면 기준 서열이 표시됩니다.';
     return;
@@ -55,16 +58,16 @@ function makeSequence() {
   $('site-hint').textContent = changes.length ? '강조된 위치나 그래프에서 치환을 선택하세요.' : '기준 서열만 표시하고 있습니다.';
   const end = Math.min(pageStart + pageSize, base.sequence.length);
   for (let i = pageStart; i < end; i++) {
-    const atPosition = changes.filter(([, change]) => change.position === i + 1);
+    const atPosition = changes.filter(([, sites]) => sites.some(site => site.position === i + 1));
     const el = node(atPosition.length ? 'button' : 'span', undefined, 'residue');
     el.append(node('strong', base.sequence[i]), node('small', String(i + 1)));
     if (atPosition.length) {
       el.type = 'button';
       el.classList.add('pick');
-      const isActive = active?.position === i + 1;
+      const isActive = active?.some(site => site.position === i + 1);
       el.classList.toggle('selected', isActive);
       el.setAttribute('aria-pressed', String(isActive));
-      const names = atPosition.map(([, change]) => changeName(change)).join(', ');
+      const names = atPosition.map(([, sites]) => changeLabel(sites)).join(', ');
       el.title = names;
       el.setAttribute('aria-label', (i + 1) + '번 ' + names + ' 치환 선택');
       el.onclick = () => pick(isActive ? selected : atPosition[0][0]);
@@ -75,38 +78,79 @@ function makeSequence() {
   $('prev-page').disabled = pageStart === 0;
   $('next-page').disabled = end === base.sequence.length;
 }
+const turnSequences = ['SWTWEGNKWTWK', 'SWTWENGKWTWK'];
+const turnFasta = '>trpzip1\n' + turnSequences[0] + '\n>trpzip2\n' + turnSequences[1] + '\n';
+const chemistry = {
+  K:'주로 양전하', R:'주로 양전하', D:'주로 음전하', E:'주로 음전하',
+  H:'일부 양전하', S:'극성 하이드록실기', T:'극성 하이드록실기', Y:'방향족 고리와 하이드록실기',
+  N:'극성 아마이드기', Q:'극성 아마이드기', L:'비극성 탄화수소 곁사슬', I:'비극성 탄화수소 곁사슬',
+  V:'비극성 탄화수소 곁사슬', A:'작은 비극성 메틸기', G:'곁사슬이 수소 한 개', P:'주사슬 질소와 이어진 고리',
+  C:'티올기', M:'황을 포함한 비극성 곁사슬', F:'비극성 방향족 고리', W:'인돌 고리'
+};
+function showAlignment(base, variant, sites) {
+  const box = $('alignment');
+  box.replaceChildren();
+  const changedPositions = new Set(sites.map(site => site.position));
+  const end = Math.min(pageStart + pageSize, base.length);
+  const table = node('table');
+  const thead = table.createTHead(), head = thead.insertRow();
+  head.append(node('th','위치'));
+  for (let i = pageStart; i < end; i++) head.append(node('th', String(i + 1)));
+  const body = table.createTBody();
+  for (const [label, sequence] of [['기준',base],['비교',variant]]) {
+    const tr = body.insertRow();
+    const th = node('th',label); th.scope = 'row'; tr.append(th);
+    for (let i = pageStart; i < end; i++) tr.append(node('td', sequence[i], changedPositions.has(i+1) ? 'different' : ''));
+  }
+  box.append(table);
+}
 function renderFocus() {
   const base = currentReference();
   const changed = result?.rows.find(row => row.record_no === selected);
-  const sub = result?.changes[selected];
-  const referenceLink = $('ref-model'), variantLink = $('var-model');
-  referenceLink.hidden = !base;
-  variantLink.hidden = !base || !changed || !sub;
-  if (base) referenceLink.href = './structure.html#' + new URLSearchParams({seq:base.sequence});
-  if (!variantLink.hidden) variantLink.href = './structure.html#' + new URLSearchParams({seq:changed.sequence, ref:base.sequence});
-  if (!base || !changed || !sub) {
-    $('focus-title').textContent = '기준 대비 변화량';
-    $('focus-text').textContent = base ? '한 자리가 다른 서열을 추가하면 기준과의 차이를 비교할 수 있습니다.' : '분석 후 선택한 치환의 변화량이 표시됩니다.';
+  const sites = result?.changes[selected];
+  const choices = $('story-variant');
+  choices.replaceChildren();
+  for (const row of result?.rows || []) {
+    const edits = result.changes[row.record_no];
+    if (edits) choices.add(new Option(row.sequence_id + '　' + changeLabel(edits), row.record_no));
+  }
+  choices.disabled = !choices.length;
+  choices.value = selected || '';
+  const refLink = $('ref-model'), varLink = $('var-model');
+  refLink.hidden = !base || base.aa_length > 200;
+  varLink.hidden = refLink.hidden || !changed || !sites;
+  if (!refLink.hidden) refLink.href = './structure.html#' + new URLSearchParams({seq:base.sequence});
+  if (!varLink.hidden) varLink.href = './structure.html#' + new URLSearchParams({seq:changed.sequence, ref:base.sequence});
+  const text = $('focus-text');
+  text.replaceChildren(); $('alignment').replaceChildren(); $('fold-evidence').hidden = true;
+  if (!base || !changed || !sites) {
+    $('focus-title').textContent = '비교할 두 서열';
+    text.textContent = base ? '기준과 길이가 같은 비교 서열을 하나 더 입력하세요.' : 'FASTA를 입력한 뒤 분석을 실행하면 바뀐 자리를 볼 수 있습니다.';
     return;
   }
+  showAlignment(base.sequence, changed.sequence, sites);
+  const sameComposition = [...base.sequence].sort().join('') === [...changed.sequence].sort().join('');
   const dq = Number(changed.charge_pH7) - Number(base.charge_pH7);
   const dg = Number(changed.gravy) - Number(base.gravy);
-  $('focus-title').textContent = changeName(sub) + '  ·  ' + sub.position + '번 ' + aminoAcids[sub.old] + ' → ' + aminoAcids[sub.new];
-  let explanation;
-  if (metric === 'gravy') {
-    const scores = result.hydropathy;
-    explanation = '원래 잔기의 소수성 점수는 ' + scores[sub.old] + ', 바뀐 잔기의 점수는 ' + scores[sub.new]
-      + '입니다. 두 점수의 차이를 잔기 수(' + base.aa_length + ')로 나눈 값이 ΔGRAVY입니다.';
-  } else {
-    const baseCharge = sign(Number(base.charge_pH7));
-    explanation = dq === 0
-      ? '두 서열의 pH 7 추정 순전하는 모두 ' + baseCharge + ' e입니다.'
-      : 'pH 7의 추정 순전하가 ' + baseCharge + ' e에서 ' + sign(Number(changed.charge_pH7)) + ' e로 바뀝니다.';
-    if ([sub.old, sub.new].includes('K') && [sub.old, sub.new].includes('E')) {
-      explanation += ' 이 pH에서 K의 곁사슬은 주로 양전하를, E의 곁사슬은 주로 음전하를 띱니다.';
-    }
+  const title = sites.length === 1 ? sites[0].position + '번 ' + aminoAcids[sites[0].old] + ' → ' + aminoAcids[sites[0].new]
+    : sameComposition ? '아미노산의 종류와 개수는 같고 순서가 달라졌습니다' : sites.length + '곳의 아미노산이 바뀌었습니다';
+  $('focus-title').textContent = title;
+  const list = node('ul');
+  for (const site of sites.slice(0,12)) {
+    list.append(node('li', site.position + '번 · ' + aminoAcids[site.old] + '(' + site.old + ', ' + chemistry[site.old] + ') → '
+      + aminoAcids[site.new] + '(' + site.new + ', ' + chemistry[site.new] + ')'));
   }
-  $('focus-text').replaceChildren(node('strong', 'Δ순전하 ' + sign(dq) + ' e　·　ΔGRAVY ' + sign(dg)), node('br'), document.createTextNode(explanation));
+  if (sites.length > 12) list.append(node('li', '이 밖에 ' + (sites.length-12) + '개 위치가 다릅니다.'));
+  text.append(list);
+  const charge = Math.abs(dq) < 1e-9 ? 'pH 7에서 추정한 전체 순전하는 같습니다.' :
+    'pH 7에서 펩타이드 전체의 추정 순전하는 ' + (dq < 0 ? '음의 방향' : '양의 방향') + '으로 이동합니다.';
+  const hydropathy = sameComposition ? '같은 잔기 점수들을 평균하므로 전체 평균 소수성도 같습니다.' :
+    Math.abs(dg) < 1e-9 ? '전체 평균 소수성은 같습니다.' :
+    'Kyte–Doolittle 척도에서 전체 평균 소수성은 ' + (dg > 0 ? '높아집니다.' : '낮아집니다.');
+  text.append(node('p',charge + ' ' + hydropathy));
+  const knownPair = turnSequences.includes(base.sequence) && turnSequences.includes(changed.sequence);
+  $('fold-evidence').hidden = !knownPair;
+  if (knownPair) { refLink.hidden = true; varLink.hidden = true; }
 }
 function renderChart() {
   const valid = (result?.rows || []).filter(r => r.status === 'ok');
@@ -126,16 +170,16 @@ function renderChart() {
     const sub = result.changes[record.record_no];
     const val = Number(record[metric]);
     const row = node(sub ? 'button' : 'div', undefined, 'graph-row');
-    const label = node('span', sub ? changeName(sub) : '기준', sub ? 'graph-label' : 'graph-label ref');
+    const label = node('span', sub ? changeLabel(sub) : '기준', sub ? 'graph-label' : 'graph-label ref');
     row.title = record.sequence_id;
     if (sub) {
       row.type = 'button';
       row.classList.add('selectable');
       row.classList.toggle('selected-row', record.record_no === selected);
       row.setAttribute('aria-pressed', String(record.record_no === selected));
-      row.setAttribute('aria-label', record.sequence_id + ' · ' + changeName(sub) + ' 비교');
+      row.setAttribute('aria-label', record.sequence_id + ' · ' + changeLabel(sub) + ' 비교');
       row.onclick = () => pick(record.record_no);
-      if (record.sequence_id !== changeName(sub) && record.sequence_id !== 'variant_' + changeName(sub)) {
+      if (record.sequence_id !== changeLabel(sub) && record.sequence_id !== 'variant_' + changeLabel(sub)) {
         label.appendChild(node('small', record.sequence_id, 'graph-id'));
       }
     } else {
@@ -160,8 +204,13 @@ function renderTable() {
     const seq = node('td', undefined, 'seq');
     const sub = result.changes[r.record_no];
     if (ok && sub) {
-      const i = sub.position - 1;
-      seq.append(document.createTextNode(r.sequence.slice(0,i)), node('mark', r.sequence[i]), document.createTextNode(r.sequence.slice(i+1)));
+      let cursor = 0;
+      for (const site of sub) {
+        const i = site.position - 1;
+        seq.append(document.createTextNode(r.sequence.slice(cursor,i)), node('mark', r.sequence[i]));
+        cursor = i + 1;
+      }
+      seq.append(document.createTextNode(r.sequence.slice(cursor)));
     } else {seq.textContent = r.sequence || '—';}
     tr.append(node('td', r.sequence_id || '(ID 없음)', 'id'), seq,
       node('td', r.aa_length, 'num'), node('td', ok ? r.K_count : '—','num'), node('td', ok ? r.E_count : '—','num'),
@@ -171,7 +220,7 @@ function renderTable() {
   }
 }
 function controls() {
-  for (const id of ['run','reset','upload','fasta','file-input','open-design']) $(id).disabled = busy;
+  for (const id of ['run','reset','upload','fasta','file-input','open-design','chem-example','fold-example']) $(id).disabled = busy;
   $('run').disabled = busy || !$('fasta').value.trim();
   for (const id of ['csv','png']) $(id).disabled = busy || !result;
   $('run').setAttribute('aria-busy',String(busy));
@@ -265,6 +314,15 @@ $('file-input').onchange=async event=>{
 };
 for (const [id,key] of [['charge','charge_pH7'],['gravy','gravy']]) $(id).onclick=()=>{metric=key; renderChart();};
 $('open-method').onclick=()=>$('method').showModal(); $('close-method').onclick=()=>$('method').close();
-$('prev-page').onclick = () => {pageStart -= pageSize; makeSequence();};
-$('next-page').onclick = () => {pageStart += pageSize; makeSequence();};
-edit(); dispatch('run');
+$('prev-page').onclick = () => {pageStart -= pageSize; makeSequence(); renderFocus();};
+$('next-page').onclick = () => {pageStart += pageSize; makeSequence(); renderFocus();};
+function useExample(fasta, filename) {
+  $('fasta').value = fasta;
+  edit(filename);
+  dispatch('run');
+}
+$('chem-example').onclick = () => useExample(example, 'peptides.fasta');
+$('fold-example').onclick = () => useExample(turnFasta, 'trpzip.fasta');
+$('story-variant').onchange = event => pick(event.target.value);
+if (new URLSearchParams(location.search).get('example') === 'trpzip') useExample(turnFasta, 'trpzip.fasta');
+else { edit(); dispatch('run'); }

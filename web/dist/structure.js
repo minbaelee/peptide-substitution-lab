@@ -80,7 +80,7 @@ function showStructure(text, info) {
     if(!a.hetflag && ['CA',"O3'",'P'].includes(a.atom)) g.markers++;
     if(!residues.has(k)) residues.set(k,{chain,resi:a.resi,icode:a.icode,resn:a.resn,indices:[]});
     residues.get(k).indices.push(a.index);
-    if(info.diff?.has(a.resi)) changedAtoms.push(a.index);
+    if(info.diff?.has(a.resi) || info.turn && (a.resi===6 || a.resi===7)) changedAtoms.push(a.index);
   }
   for (const g of groups.values()) g.hasRibbon=g.markers>=3;
   const hasRibbon=Array.from(groups.values()).some(g=>g.hasRibbon);
@@ -94,8 +94,8 @@ function showStructure(text, info) {
   chains.replaceChildren(...Array.from(groups.keys(),c=>new Option(chainName(c),c)));
   chains.disabled=false;byId('residue').disabled=false;
   const detail=byId('changes');
-  detail.hidden=!info.diff?.size;
-  detail.textContent=detail.hidden?'':'주황색 · 기준과 다른 자리 '+Array.from(info.diff).map(n=>info.base[n-1]+n+info.seq[n-1]).join(', ');
+  detail.hidden=!info.diff?.size && !info.turn;
+  detail.textContent=info.turn ? '주황색 · 사슬이 꺾이는 6·7번 잔기' : detail.hidden?'':'주황색 · 기준과 다른 자리 '+Array.from(info.diff).map(n=>info.base[n-1]+n+info.seq[n-1]).join(', ');
   model.setClickable({},true,a=>{
     const key=residueKey(a),r=residues.get(key);
     if(r){chains.value=r.chain;fillResidues(r.chain,key);}
@@ -129,7 +129,10 @@ function runSequence() {
   };
   worker.postMessage({ticket:turn,sequence:seq,backbone});
 }
-async function loadPdb(file) {
+const examples = {
+  '1UBQ':'유비퀴틴 · 1UBQ', '1LE0':'trpzip1 · GN · 1LE0', '1LE1':'trpzip2 · NG · 1LE1'
+};
+async function loadPdb(file, id='1UBQ') {
   const turn=++ticket;
   status('좌표 파일을 읽는 중입니다.');
   try {
@@ -138,13 +141,14 @@ async function loadPdb(file) {
       if (file.size>10*1024*1024) throw new Error('10 MiB 이하의 PDB 파일을 선택하세요.');
       text=await file.text();title=file.name;
     } else {
-      const resp=await fetch('./1UBQ.pdb');if(!resp.ok)throw new Error('예제 좌표를 열 수 없습니다.');
-      text=await resp.text();title='유비퀴틴 · 1UBQ';
+      const resp=await fetch('./'+id+'.pdb');if(!resp.ok)throw new Error('예제 좌표를 열 수 없습니다.');
+      text=await resp.text();title=examples[id];
     }
-    if(turn===ticket)showStructure(text,{title});
+    if(turn===ticket)showStructure(text,{title,turn:!file && id !== '1UBQ'});
   } catch(error){if(turn===ticket)status(error.message,true);}
 }
 byId('sequence-form').onsubmit=e=>{e.preventDefault();runSequence();};
+for (const id of ['1LE0','1LE1']) byId(id).onclick=()=>loadPdb(null,id);
 byId('example').onclick=()=>loadPdb(null);
 byId('open').onclick=()=>byId('pdb').click();
 byId('pdb').onchange=e=>{const file=e.target.files[0];if(file)loadPdb(file);e.target.value='';};
@@ -156,4 +160,6 @@ byId('in').onclick=()=>{if(model){viewer.zoom(1.3);viewer.render();}};
 byId('out').onclick=()=>{if(model){viewer.zoom(1/1.3);viewer.render();}};
 byId('fit').onclick=()=>{if(model){viewer.setView(home);viewer.render();}};
 new ResizeObserver(()=>{if(viewer){viewer.resize();viewer.render();}}).observe(byId('viewer'));
-runSequence();
+const initialPdb=initial.get('pdb');
+if (Object.hasOwn(examples,initialPdb)) loadPdb(null,initialPdb);
+else runSequence();

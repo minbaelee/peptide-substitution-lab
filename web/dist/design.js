@@ -56,7 +56,7 @@ $('open-design').onclick = () => {
   const base = currentReference();
   refInput.value = base?.sequence || '';
   fields.replaceChildren();
-  const previous = base && $('fasta').value.trim() !== example.trim() ? Object.values(result.changes) : [];
+  const previous = base && $('fasta').value.trim() !== example.trim() ? Object.values(result.changes).filter(sites => sites.length === 1).map(sites => sites[0]) : [];
   if (previous.length) previous.forEach(addChange);
   else addChange();
   design.showModal();

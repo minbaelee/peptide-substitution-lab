@@ -8,7 +8,7 @@ from peptide_tools import analyze_peptide, validate_design, COLUMNS
 def read_fasta_rows(path):
     rows = []
     seen = set()
-    with open(path, encoding="utf-8") as handle:
+    with open(path, encoding="utf-8-sig") as handle:
         # 헤더 앞의 쓰레기 문자가 조용히 무시되지 않도록 확인한다.
         for line in handle:
             if line.strip():
@@ -49,8 +49,8 @@ def read_and_analyze(path):
     return rows
 
 
-def compare_input_reference(path):
-    """입력 안에서 기준을 정하고, 서열을 대조해 단일 치환 위치를 찾는다."""
+def compare_input_reference(path, *, multiple=False):
+    """같은 길이의 서열을 대조한다. multiple=True이면 바뀐 모든 위치를 반환한다."""
     rows = read_fasta_rows(path)
     reference = next((r for r in rows if r["sequence_id"] == "reference"), rows[0])
     base = reference["sequence"]
@@ -64,14 +64,17 @@ def compare_input_reference(path):
         elif len(sequence) != len(base):
             row["status"] = "length_mismatch"
         else:
-            differences = [i for i, (old, new) in enumerate(zip(base, sequence)) if old != new]
-            if not differences:
+            sites = [
+                {"position": pos, "old": old, "new": new}
+                for pos, (old, new) in enumerate(zip(base, sequence), start=1)
+                if old != new
+            ]
+            if not sites:
                 row["status"] = "identical_to_reference"
-            elif len(differences) > 1:
+            elif len(sites) > 1 and not multiple:
                 row["status"] = "not_single_substitution"
             else:
-                i = differences[0]
-                changes[row["record_no"]] = {"position": i + 1, "old": base[i], "new": sequence[i]}
+                changes[row["record_no"]] = sites if multiple else sites[0]
     clear_failed_values(rows)
     return rows, reference["record_no"], changes
 
@@ -87,8 +90,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", default="peptides.fasta")
     parser.add_argument("--output", default="summary.csv")
+    parser.add_argument("--example-design", action="store_true",
+                        help="기본 예제의 고정 ID·길이·치환 위치도 검사합니다.")
     args = parser.parse_args()
-    rows = read_and_analyze(args.input)
+    if args.example_design:
+        rows = read_and_analyze(args.input)
+    else:
+        rows, _, _ = compare_input_reference(args.input, multiple=True)
     write_summary(rows, args.output)
     print("Saved", args.output, "records:", len(rows))
     for row in rows:

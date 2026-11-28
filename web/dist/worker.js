@@ -36,7 +36,7 @@ self.onmessage = async ({data}) => {
       self.postMessage({type: 'affinity', ticket: data.ticket, result: JSON.parse(json), distance});
     } else if (data.action === 'run') {
       py.globals.set('fasta_input', data.fasta);
-      const result = JSON.parse(py.runPython('run_lab(fasta_input)'));
+      const result = JSON.parse(py.runPython('run_lab(fasta_input, multiple=True)'));
       self.postMessage({type: 'results', ...result});
     } else if (data.action === 'png') {
       await py.loadPackage('matplotlib');
