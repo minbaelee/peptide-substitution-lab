@@ -70,5 +70,19 @@ class InputReferenceTest(unittest.TestCase):
         self.assertEqual(data["changes"]["2"], {"position": 20, "old": "Y", "new": "A"})
 
 
+    def test_multiple_sites_and_matched_composition(self):
+        data = json.loads(run_lab(">trpzip1\nSWTWEGNKWTWK\n>trpzip2\nSWTWENGKWTWK", multiple=True))
+        self.assertEqual(data["changes"]["2"], [{"position": 6, "old": "G", "new": "N"},
+                                               {"position": 7, "old": "N", "new": "G"}])
+        for metric in ("gravy", "charge_pH7"):
+            self.assertAlmostEqual(float(data["rows"][0][metric]), float(data["rows"][1][metric]))
+        self.assertAlmostEqual(float(data["rows"][1]["gravy"]), -1.75)
+
+    def test_multiple_sites_in_unrelated_fasta(self):
+        data = json.loads(run_lab(">mine\nACDEF\n>other\nVCDEK\n>short\nACD\n>bad\nAXDEF", multiple=True))
+        self.assertEqual([r["status"] for r in data["rows"]], ["ok", "ok", "length_mismatch", "invalid_character"])
+        self.assertEqual([x["position"] for x in data["changes"]["2"]], [1, 5])
+
+
 if __name__ == "__main__":
     unittest.main()
