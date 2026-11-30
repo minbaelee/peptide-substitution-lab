@@ -6,7 +6,7 @@
 <link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><script defer src="./app.js"></script><script defer src="./design.js"></script>
 </head>
 <body>
-<header><div class="frame mast"><a class="brand" href="#lab" aria-label="Peptide Lab 실험실"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Peptide<span class="brand-light">Lab</span></a><nav aria-label="주요 메뉴"><a class="nav-active" href="#lab">실험실</a><a href="./affinity.html">결합 분석</a><a href="./structure.html">구조 보기</a><button id="open-method" type="button">계산 원리</button></nav></div></header>
+<header><div class="frame mast"><a class="brand" href="#lab" aria-label="Peptide Lab 실험실"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Peptide<span class="brand-light">Lab</span></a><nav aria-label="주요 메뉴"><a class="nav-active" href="#lab">실험실</a><a href="./affinity.html">결합 분석</a><a href="./structure.html">구조 보기</a><button id="open-method" type="button">계산 원리</button><a href="./predict.html">예측 비교</a></nav></div></header>
 <main id="lab" class="frame">
 <section class="hero" aria-labelledby="title"><div class="intro"><p class="course">프로그래밍기반데이터분석</p><h1 id="title">펩타이드 치환 실험실</h1><p>아미노산의 종류나 순서가 달라지면 펩타이드에는 어떤 변화가 생길까요?<br>두 서열을 나란히 놓고 바뀐 자리부터 살펴보세요.</p></div>
 <div class="molecule"><div class="molecule-head"><strong>기준 서열 <span id="base-id"></span></strong><span id="base-length"></span></div><div id="residues" aria-label="기준 서열과 치환 위치"></div><div class="molecule-foot"><span id="site-hint"></span><span id="site-choice"></span></div><div id="sequence-pages" hidden><button type="button" id="prev-page">이전</button><span id="sequence-range"></span><button type="button" id="next-page">다음</button></div></div></section>
@@ -20,7 +20,7 @@
 <div class="fold-pair"><a href="./structure.html#pdb=1LE0"><img src="./trpzip1.png" alt="trpzip1의 첫 NMR 모델에서 가운데 6·7번이 강조된 주사슬"><b>trpzip1 · GN</b>실험 구조 회전하기</a><a href="./structure.html#pdb=1LE1"><img src="./trpzip2.png" alt="trpzip2의 첫 NMR 모델에서 가운데 6·7번이 강조된 주사슬"><b>trpzip2 · NG</b>실험 구조 회전하기</a></div>
 <p>온도를 올리며 접힘이 풀리는 과정을 측정했을 때 trpzip2의 열변성 중간온도가 더 높았습니다. 이 두 서열에서는 아미노산의 순서가 국소 구조와 열적 안정성의 차이로 이어졌습니다.</p>
 <details><summary>실험 조건과 출처</summary><p>그림은 같은 방향으로 정렬한 첫 번째 NMR 모델의 주사슬 경로입니다. 주황색은 6·7번이고 붉은 점은 6번 주사슬의 카보닐 산소입니다. NMR 측정은 pH 5.5, 열변성 측정은 pH 7에서 진행했습니다. 열변성 중간온도는 각각 323 K와 345 K입니다. 논문 시료는 C말단이 아미드화되어 있어 자유 말단을 가정한 계산과 절대 전하가 다를 수 있습니다.</p><p><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC33255/">원 논문 그림 3B와 표 2</a> · <a href="https://www.rcsb.org/structure/1LE0">1LE0</a> · <a href="https://www.rcsb.org/structure/1LE1">1LE1</a></p></details></div>
-<p class="model-links"><a id="ref-model" hidden target="_blank" rel="noopener">기준 서열 3D 보기</a> <a id="var-model" hidden target="_blank" rel="noopener">선택한 변이 3D 보기</a></p></section>
+<p class="model-links"><a id="predict-pair" hidden>두 서열을 ESM Atlas로 보내 예측 비교</a> <a id="ref-model" hidden target="_blank" rel="noopener">기준 서열 3D 보기</a> <a id="var-model" hidden target="_blank" rel="noopener">선택한 변이 3D 보기</a></p></section>
 <div class="workspace"><section class="card input-card" aria-labelledby="input-title"><div class="card-head"><h2 id="input-title">서열 입력</h2><button class="text-button" id="reset" type="button">예제 복원</button></div>
 <button class="design-open" id="open-design" type="button">내 서열로 실험</button>
 <p class="input-help">여러 자리가 함께 바뀐 서열도 아래 FASTA에 붙여 넣을 수 있습니다. <code>&gt;reference</code>를 기준으로 쓰고, 이 이름이 없으면 첫 서열을 기준으로 씁니다.</p>

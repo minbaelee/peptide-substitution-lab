@@ -117,6 +117,9 @@ function renderFocus() {
   choices.disabled = !choices.length;
   choices.value = selected || '';
   const refLink = $('ref-model'), varLink = $('var-model');
+  const pairLink = $('predict-pair');
+  pairLink.hidden = ![base, changed].every(row => row && row.sequence.length >= 4 && row.sequence.length <= 40);
+  if (!pairLink.hidden) pairLink.href = './predict.html#' + new URLSearchParams({ref:base.sequence,alt:changed.sequence});
   refLink.hidden = !base || base.aa_length > 200;
   varLink.hidden = refLink.hidden || !changed || !sites;
   if (!refLink.hidden) refLink.href = './structure.html#' + new URLSearchParams({seq:base.sequence});
