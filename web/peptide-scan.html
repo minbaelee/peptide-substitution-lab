@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>알라닌 스캔과 단일 치환 설계</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.55 system-ui,sans-serif;background:#f4f7f7;color:#193334;margin:0}main{max-width:1160px;margin:auto;padding:24px}section{background:white;padding:20px;border-radius:12px;margin:14px 0}h1,h2{line-height:1.2}textarea{width:100%;font:14px monospace}button,select,input{padding:6px;margin:4px}button{background:#135e59;color:white;border:0;border-radius:4px;padding:9px;cursor:pointer}td,th{text-align:left;padding:4px 8px;border-bottom:1px solid #ddd}table{width:100%}i{display:inline-block;background:#24756f;height:12px}code{overflow-wrap:anywhere}#err{color:#932c18}
+.scroll{max-height:290px;overflow:auto;margin:12px 0 18px}.scroll th{position:sticky;top:0;background:#eef5f1}.scroll td,.scroll th{font-variant-numeric:tabular-nums}#designSeq{display:block;overflow-wrap:anywhere;background:#edf4ef;padding:12px;font-family:monospace}#design small{display:block;margin:10px}#designCheck{white-space:pre-line}#design h2{margin-top:28px}</style>
+<link rel="stylesheet" href="scan-visuals.css"><main><header class="masthead"><h1>아미노산 치환 지도</h1><p>복합체의 치환 효과를 비교하고, 민감한 위치와 후보 조합을 구조에서 살펴봅니다.</p></header>
+<section><h2>복합체 구조 열기</h2><p>두 결합 상대가 함께 들어 있는 PDB를 선택하세요. 파일은 이 기기에서 읽습니다.</p>
+<p><a href="examples/1JDH.pdb" download>시연용 1JDH 구조</a> · <a href="examples/1R0R.pdb" download>독립 검증용 1R0R 구조</a></p><label>PDB 파일 <input type="file" id="pdbFile" accept=".pdb,.ent"></label>
+<p role="status" id="pdbStatus"></p><div id="chains" hidden>
+<label>고정할 체인 <select id="target"></select></label><label>치환할 체인 <select id="partner"></select></label>
+<div><label>시작 잔기 <select id="start"></select></label><label>끝 잔기 <select id="end"></select></label></div>
+<div id="design">
+<button id="scanA">선택 범위 분석</button>
+<p id="designStatus" role="status"></p>
+<div id="designResults" hidden>
+<h2>치환 히트맵</h2>
+<div class="chart-tools">
+<label>색상에 표시할 값 <select id="mapMode"><option value="model">예측 · 접촉 선호도 변화</option><option value="kd" disabled>실험 · 친화도 변화 (Kd)</option></select></label>
+<a href="#kdInput" id="openKd">측정값 불러오기</a>
+</div>
+<p id="heatInfo" class="chart-note"></p>
+<div class="heat-scroll" id="heatScroll"><table id="heatmap" aria-label="아미노산 치환 히트맵"></table></div>
+<div id="heatLegend" class="heat-key"></div>
+<p id="cellInfo" class="chart-detail" role="status">칸을 선택하면 치환과 변화량을 확인할 수 있습니다.</p>
+<h2>잔기 위치별 민감도</h2>
+<p id="sensitivityInfo" class="chart-note"></p>
+<div id="sensitivityPlot" class="sensitivity-plot" aria-label="잔기 위치별 민감도"></div>
+<p id="sensitivityDetail" class="chart-detail" aria-live="polite"></p>
+<details><summary>알라닌 스캔 순위 보기</summary>
+<p>각 위치를 A로 바꿨을 때 계면 접촉 선호도가 얼마나 떨어지는지 계산합니다. 양수가 클수록 결합에 중요할 것으로 추정하는 후보입니다.</p>
+<p id="alanineNote"></p><div class="scroll"><table><thead><tr><th>순위</th><th>위치</th><th>선호도 감소</th><th>접촉 수</th><th>거리별 순위¹</th></tr></thead><tbody id="alaRows"></tbody></table></div>
+</details>
+<h2>선택한 위치의 후보 19종</h2>
+<label>비교할 위치 <select id="designSite"></select></label><p id="siteInfo"></p>
+<p>이 표의 양수는 원래 잔기보다 높은 접촉 선호도를 뜻합니다. 순위는 19개 변이끼리 비교합니다. 원래 잔기의 기준 점수는 0입니다.</p>
+<div class="scroll"><table><thead><tr><th>순위</th><th>치환</th><th>선호도 변화</th><th>거리별 순위¹</th></tr></thead><tbody id="variantRows"></tbody></table></div>
+<label>후보 서열 <select id="designAA"></select></label><p id="seqScope"></p><output id="designSeq"></output>
+<button id="saveDesign">19개 서열과 순위 CSV 저장</button><details><summary>선택한 후보의 점수 계산</summary><p id="scoreTrace"></p></details>
+<h2>후보 조합과 복합체 3D</h2>
+<p>선택한 치환을 조합에 담거나, 원하는 수만큼 점수가 양수인 위치별 상위 변이를 모을 수 있습니다.</p>
+<div class="chart-tools">
+<button id="addVariant" type="button">선택한 치환 담기</button>
+<label>조합할 최대 위치 수 <input type="number" id="comboLimit" min="1" max="20" value="2"></label>
+<button id="autoCombo" type="button">상위 후보 담기</button>
+<button id="emptyCombo" type="button">조합 비우기</button>
+</div>
+<ul id="comboList" class="combo-list"></ul>
+<p id="comboSummary" role="status"></p>
+<output id="comboSeq"></output>
+<div class="chart-tools">
+<button id="saveCombo" type="button" disabled>후보 서열 FASTA 저장</button>
+<button id="showPreview" type="button">3D 모형 보기</button>
+</div>
+<p class="chart-note">3D 미리보기는 입력 PDB의 주사슬에 기본 곁사슬 모형을 배치합니다. 결합력과 접힘을 평가하려면 조합별 계산 또는 실험이 필요합니다.</p>
+<div id="previewSection" hidden>
+<div class="chart-tools"><button id="resetView" type="button">전체 보기</button><button id="focusCombo" type="button">변이 위치 확대</button><button id="saveView" type="button">고해상도 PNG 저장</button></div>
+<div id="comboViewer" aria-label="회전과 확대가 가능한 복합체 구조"></div>
+<p id="viewerStatus" class="chart-note" role="status"></p>
+</div>
+<p><b>순위의 실험 근거</b>　독립 예제 1R0R의 L18에서 19종과 비교한 순위상관은 −0.04였습니다. 새 위치의 상위 후보에는 실험 검증이 필요합니다.</p><small>¹ 접촉 거리 5.5, 6.0, 6.5 Å에서의 순위 범위입니다. 6.0 Å가 기본입니다. 조건에 따른 민감도이며 실험 적중 확률은 산출하지 않습니다.</small>
+</div>
+<details><summary>점수 계산과 해석 범위</summary><p>각 잔기의 Cβ(글리신은 Cα) 사이 거리가 6 Å 미만인 상대 잔기를 찾습니다. Glaser 등의 논문 표 IV에 있는 20×20 계면 선호도에서 각 쌍의 값을 읽어 더합니다. 기본 구조의 좌표를 고정하고 치환 종류만 바꿉니다. 시스테인 쌍은 비공유 접촉 계수 1.73을 쓰며 PDB에 SSBOND로 기록된 위치는 스캔에서 제외합니다. 실제 접힘, 새로운 곁사슬 자세, 공유결합 형성, 고리 재배치, 절대 Kd는 모델링하지 않습니다. 조합 점수는 개별 치환 점수의 합이며 변이 간 상호작용은 별도 계산이 필요합니다. <a href="https://pubmed.ncbi.nlm.nih.gov/11276079/">선호도 표의 원 논문</a></p></details>
+</div>
+<details id="kdInput"><summary>예측 검증 · 실험표 불러오기</summary>
+<p>같은 표적·같은 실험 조건에서 얻은 값을 nM로 통일하세요. PDB의 체인과 잔기 번호로 연결하므로 실험에서 사용한 전체 서열이 좌표에 없어도 됩니다. 실험에 사용된 단백질 구간과 배경 변이의 대응은 확인해 주세요.</p>
+<label>위치별 Kd CSV <input id="positionFile" type="file" accept=".csv,text/csv"></label>
+<textarea id="positionData" aria-label="위치별 Kd CSV" rows="4" placeholder="target_chain,mutant_chain,position,wt,mutant,wt_kd_nM,mutant_kd_nM"></textarea>
+<small id="sourceLabel"></small><button id="exampleKd" hidden>1JDH 문헌값 불러오기</button>
+<p>독립 시연 파일 · <a href="examples/1A22.pdb" download>1A22 구조</a> · <a href="examples/1A22-kd.csv" download>측정 Kd CSV</a> (고정 B, 치환 A, Y164–I179).
+<a href="https://pubmed.ncbi.nlm.nih.gov/7504735/">실험 논문</a> · <a href="https://life.bsc.es/pid/skempi2/database/download/skempi_v2.csv">SKEMPI 2.0 원자료</a>. 구조의 G120R 배경은 데이터베이스 주석에 따릅니다.</p>
+<p>② 한 자리 19종 검증 · <a href="examples/1R0R.pdb" download>1R0R 구조</a> · <a href="examples/1R0R-L18-kd.csv" download>L18 치환 19종 Kd</a>. 고정 E, 치환 I, 비교할 위치 L18. <a href="https://pubmed.ncbi.nlm.nih.gov/9047374/">실험 출처</a></p>
+<button id="checkRanks">현재 순위와 실험 비교</button><p id="designCheck" role="status"></p>
+<details id="validationDetail" hidden><summary>각 치환의 구조 점수와 실제 Kd 보기</summary>
+<p>실험에서 변이 Kd가 기준보다 작으면 결합이 강해집니다. 실험 순위는 이 표에 실린 측정값끼리 매깁니다.</p>
+<h3>알라닌 스캔 · 결합이 약해진 순서</h3><div class="scroll"><table><thead><tr><th>치환</th><th>선호도 감소</th><th>기준 Kd (nM)</th><th>변이 Kd (nM)</th><th>실험 순위</th></tr></thead><tbody id="verifyAla"></tbody></table></div>
+<h3>선택한 위치 · 결합이 강한 순서</h3><div class="scroll"><table><thead><tr><th>치환</th><th>선호도 변화</th><th>기준 Kd (nM)</th><th>변이 Kd (nM)</th><th>실험 순위</th></tr></thead><tbody id="verifySite"></tbody></table></div></details></details>
+</div></section></main>
+<script src="vendor/3Dmol-3.0.0.min.js"></script>
+<script>
+const alphabet='ACDEFGHIKLMNPQRSTVWY';
+const el=id=>document.getElementById(id);
+const residues=Object.fromEntries('ALA ARG ASN ASP CYS GLN GLU GLY HIS ILE LEU LYS MET PHE PRO SER THR TRP TYR VAL'.split(' ').map((n,i)=>[n,'ARNDCQEGHILKMFPSTWYV'[i]]));
+function parseComplex(raw){
+ const chains=new Map(),declared=new Map(),bonds=new Set(),breaks=new Set();let lastChain='';
+ for(const line of raw.split(/\r?\n/)){
+  if(line.startsWith('ENDMDL')) break;
+  if(line.startsWith('SEQRES')){
+   const chain=line[11],part=line.slice(19,70).trim().split(/\s+/).map(n=>residues[n]||'X').join('');
+   declared.set(chain,(declared.get(chain)||'')+part);continue;
+  }
+  if(line.startsWith('SSBOND')){
+   bonds.add(line[15]+line.slice(17,22).trim());bonds.add(line[29]+line.slice(31,36).trim());continue;
+  }
+  if(line.slice(0,6).trim()==='TER'){breaks.add(lastChain);continue}
+  if(!line.startsWith('ATOM  ')||![' ','A','1'].includes(line[16])) continue;
+  const aa=residues[line.slice(17,20).trim()];
+  const element=line.slice(76,78).trim()||line.slice(12,16).trim().replace(/^\d+/,'')[0];
+  if(!aa||['H','D'].includes(element)) continue;
+  const xyz=[30,38,46].map(i=>line.slice(i,i+8).trim());
+  if(xyz.some(x=>!x||!Number.isFinite(Number(x)))) throw Error('원자 좌표를 읽을 수 없습니다.');
+  const chain=line[21], num=line.slice(22,27).trim();
+  if(!chains.has(chain)) chains.set(chain,new Map());
+  const sites=chains.get(chain);
+  if(!sites.has(num))sites.set(num,{num,aa,atoms:[],linked:bonds.has(chain+num),breakBefore:breaks.delete(chain)});
+  lastChain=chain;
+  const site=sites.get(num),atom=xyz.map(Number);site.atoms.push(atom);
+  if(line.slice(12,16).trim()===(aa==='G'?'CA':'CB')&&!site.center)site.center=atom;
+ }
+ if(chains.size<2) throw Error('표준 아미노산 좌표가 있는 서로 다른 두 체인이 필요합니다.');
+ chains.declared=declared;return chains;
+}
+let complex, sourcePdb, loadCount=0;
+function matchesLiterature(sites){
+  const seq=sites.map(s=>s.aa).join('');
+  const targetSeq=[...complex.get(el('target').value).values()].map(s=>s.aa).join('');
+  return seq==='LGANDELISFKDEGEQEEKSSENSSAERDLADVKSSLV'&&targetSeq==='AVVNLIRAIPELTKLLNDEDQVVVNKAAVMVHQLSKKEASRHAIMRSPQMVSAIVRTMQNTNDVETARCTAGTLHNLSHHREGLLAIFKSGGIPALVKMLGSPVDSVLFYAITTLHNLLLHQEGAKMAVRLAGGLQKMVALLNKTNVKFLAITTDCLQILAYGNQESKLIILASGGPQALVNIMRTYTYEKLLWTTSRVLKVLSVCSSNKPAIVEAGGMQALGLHLTDPSQRLVQNCLWTLRNLSDAATKQEGMEGLLGTLVQLLGSDDINVVTCAAGILSNLTCNNYKNKMMVCQVGGIEALVRTVLRAGDREDITEPAICALRHLTSRHQEAEMAQNAVRLHYGLPVVVKLLHPPSHWPLIKATVGLIRNLALCPANHAPLREQGAIPRLVQLLVRAHQDTQFVEGVRMEEIVEGCTGALHILARDVHNRIVIRGLNTIPLFVQLLYSPIENIQRVAAGVLCELAQDKEAAEAIEAEGATAPLTELLHSRNEGVATYAAAVLFRMS'&&['E17','I19','F21'].every(tag=>sites.some(s=>s.aa+s.num===tag));
+}
+function chooseSites(){
+ const sites=[...complex.get(el('partner').value).values()];
+ for(const id of ['start','end'])el(id).replaceChildren(...sites.map(s=>new Option(s.aa+s.num,s.num)));
+ el('end').selectedIndex=sites.length-1;clearDesign();
+ el('exampleKd').hidden=!matchesLiterature(sites);
+ runDesign();
+}
+const exampleCsv='target_chain,mutant_chain,position,wt,mutant,wt_kd_nM,mutant_kd_nM\nA,B,17,E,A,0.84,21\nA,B,19,I,A,0.84,31\nA,B,21,F,A,0.84,220';
+function positionLookup(raw,sites){
+ const lines=raw.trim().replace(/^\uFEFF/,'').split(/\r?\n/).filter(s=>s.trim());
+ const columns=(lines.shift()||'').split(',').map(x=>x.trim());
+ const fields='target_chain,mutant_chain,position,wt,mutant,wt_kd_nM,mutant_kd_nM'.split(',');
+ if(!fields.every(k=>columns.includes(k))||new Set(columns).size!==columns.length)throw Error('위치별 Kd 표의 열 이름을 확인하세요: '+fields.join(','));
+ const byNum=new Map(sites.map(s=>[s.num,s])),values=new Map();let reference;
+ for(const [index,line] of lines.entries()){
+  const cells=line.split(',').map(x=>x.trim());
+  if(cells.length!==columns.length)throw Error((index+2)+'행의 열 개수가 다릅니다.');
+  const r=Object.fromEntries(columns.map((k,i)=>[k,cells[i]]));
+  if(r.target_chain!==el('target').value.trim()||r.mutant_chain!==el('partner').value.trim())throw Error((index+2)+'행과 선택한 체인이 다릅니다.');
+  const site=byNum.get(r.position),wt=Number(r.wt_kd_nM),mutant=Number(r.mutant_kd_nM);
+  if(!site||site.aa!==r.wt||!([...alphabet].includes(r.mutant))||r.mutant===r.wt)throw Error((index+2)+'행의 위치 또는 아미노산이 구조와 맞지 않습니다.');
+  if(!Number.isFinite(wt)||!Number.isFinite(mutant)||wt<=0||mutant<=0)throw Error((index+2)+'행의 Kd에는 양수 nM 값이 필요합니다.');
+  if(reference!==undefined&&reference!==wt)throw Error('같은 기준 Kd와 실험 조건의 행만 비교하세요.');
+  reference=wt;
+  const key=r.position+':'+r.mutant;
+  if(values.has(key))throw Error((index+2)+'행에 같은 치환이 중복됩니다.');
+  values.set(key,{wt,mutant});
+ }
+ if(!values.size)throw Error('실험값을 한 행 이상 입력하세요.');
+ return values;
+}
+function tiedRanks(values){
+ const sorted=values.map((value,index)=>({value,index})).sort((a,b)=>a.value-b.value);
+ const ranks=[];
+ for(let i=0;i<sorted.length;){
+  let end=i+1;
+  while(end<sorted.length&&sorted[end].value===sorted[i].value)end++;
+  for(let j=i;j<end;j++)ranks[sorted[j].index]=(i+end+1)/2;
+  i=end;
+ }
+ return ranks;
+}
+el('exampleKd').onclick=()=>{
+ el('positionData').value=exampleCsv;el('sourceLabel').textContent='TCF4(1–53), fluorescein, 논문 표 I의 세 치환.';validateDesign();
+};
+el('positionFile').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ const ticket=loadCount,raw=await file.text();if(loadCount!==ticket||e.target.files[0]!==file)return;
+ el('positionData').value=raw;el('sourceLabel').textContent=file.name;validateDesign();
+};
+el('positionData').oninput=()=>{el('sourceLabel').textContent='직접 입력';clearMeasurements();};
+function choosePartner(){
+ const previous=el('partner').value;
+ const ids=[...complex.keys()].filter(c=>c!==el('target').value);
+ el('partner').replaceChildren(...ids.map(c=>new Option(c.trim()||'(빈 체인 ID)',c)));
+ if(ids.includes(previous)) el('partner').value=previous;
+ chooseSites();
+}
+el('pdbFile').onchange=async e=>{
+ const ticket=++loadCount,file=e.target.files[0];el('chains').hidden=true;el('pdbStatus').textContent='';
+ clearDesign();
+ if(!file)return;
+ try{
+  const raw=await file.text();if(ticket!==loadCount)return;
+  complex=parseComplex(raw);sourcePdb=raw;el('positionData').value='';el('positionFile').value='';el('sourceLabel').textContent='';clearMeasurements();
+  el('target').replaceChildren(...Array.from(complex.keys(),c=>new Option(c.trim()||'(빈 체인 ID)',c)));
+  choosePartner();el('chains').hidden=false;el('pdbStatus').textContent=file.name+' · 체인 '+complex.size+'개';
+ }catch(err){if(ticket===loadCount)el('pdbStatus').textContent=err.message}
+};
+el('target').onchange=choosePartner;el('partner').onchange=chooseSites;
+for(const id of ['start','end'])el(id).onchange=clearDesign;
+const pairOrder="IVLFCMAGTSWYPHEQDNKR";
+const pairHundredths=[
+ [389, 491, 459, 533, 176, 525, 284, 77, 305, 100, 624, 561, 327, 338, 320, 360, 230, 159, 323, 380],
+ [491, 374, 420, 469, 289, 437, 257, -41, 283, 142, 292, 395, 290, 321, 322, 322, 193, 136, 445, 418],
+ [459, 420, 403, 486, 293, 532, 277, -37, 207, 141, 577, 419, 250, 488, 312, 346, 140, 231, 315, 499],
+ [533, 469, 486, 534, 368, 528, 300, 14, 334, 175, 583, 583, 425, 347, 287, 425, 99, 311, 357, 449],
+ [176, 289, 293, 368, 173, 184, 146, -25, 103, 248, 214, 247, 274, 412, 251, 133, 24, -42, 205, 281],
+ [525, 437, 532, 528, 184, 602, 230, 91, 209, 161, 489, 481, 338, 465, 388, 418, 36, 230, 393, 362],
+ [284, 257, 277, 300, 146, 230, -52, -177, 121, 39, 337, 247, 122, 259, 171, 172, 113, 169, 213, 190],
+ [77, -41, -37, 14, -25, 91, -177, -440, 21, -153, 142, 125, -51, 108, -89, 70, -8, -54, 133, 159],
+ [305, 283, 207, 334, 103, 209, 121, 21, 127, 191, 512, 314, 265, 271, 288, 182, 388, 252, 367, 377],
+ [100, 142, 141, 175, 248, 161, 39, -153, 191, -9, 287, 230, 133, 80, 260, 200, 294, 177, 274, 282],
+ [624, 292, 577, 583, 214, 489, 337, 142, 512, 287, 585, 619, 787, 646, 120, 137, 262, 354, 576, 857],
+ [561, 395, 419, 583, 247, 481, 247, 125, 314, 230, 619, 593, 422, 605, 454, 205, 176, 366, 526, 528],
+ [327, 290, 250, 425, 274, 338, 122, -51, 265, 133, 787, 422, 60, 289, 317, 350, 146, 309, 375, 399],
+ [338, 321, 488, 347, 412, 465, 259, 108, 271, 80, 646, 605, 289, 537, 230, 400, 520, 238, 272, 490],
+ [320, 322, 312, 287, 251, 388, 171, -89, 288, 260, 120, 454, 317, 230, 165, 195, 8, 268, 532, 575],
+ [360, 322, 346, 425, 133, 418, 172, 70, 182, 200, 137, 205, 350, 400, 195, 283, 326, 345, 350, 450],
+ [230, 193, 140, 99, 24, 36, 113, -8, 388, 294, 262, 176, 146, 520, 8, 326, 13, 385, 390, 494],
+ [159, 136, 231, 311, -42, 230, 169, -54, 252, 177, 354, 366, 309, 238, 268, 345, 385, 292, 317, 385],
+ [323, 445, 315, 357, 205, 393, 213, 133, 367, 274, 576, 526, 375, 272, 532, 350, 390, 317, 324, 229],
+ [380, 418, 499, 449, 281, 362, 190, 159, 377, 282, 857, 528, 399, 490, 575, 450, 494, 385, 229, 287]
+];
+// Two-stage fixed-interface screen. Pair values are stored as integer hundredths
+// so two mathematically identical scores always share a rank.
+const distances=[5.5,6,6.5];
+const nominal=1;
+function indexCenters(target){
+ const grid=new Map();
+ for(const site of target){
+  if(!site.center)continue;
+  const key=site.center.map(v=>Math.floor(v/6.5)).join(',');
+  if(!grid.has(key))grid.set(key,[]);
+  grid.get(key).push(site);
+ }
+ return grid;
+}
+function centerContacts(site,grid){
+ const sets=distances.map(()=>[]);
+ if(!site.center)return sets;
+ const [x,y,z]=site.center,cell=site.center.map(v=>Math.floor(v/6.5));
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){
+  const key=[cell[0]+i,cell[1]+j,cell[2]+k].join(',');
+  for(const other of grid.get(key)||[]){
+   const [a,b,c]=other.center,d2=(x-a)**2+(y-b)**2+(z-c)**2;
+   distances.forEach((r,index)=>{if(d2<r*r)sets[index].push(other)});
+  }
+ }
+ return sets;
+}
+function preferenceChange(wt,aa,near){
+ if(!near.length)return null;
+ const w=pairHundredths[pairOrder.indexOf(wt)],v=pairHundredths[pairOrder.indexOf(aa)];
+ return near.reduce((sum,other)=>{
+  const j=pairOrder.indexOf(other.aa);return sum+v[j]-w[j];
+ },0);
+}
+function rankAtCutoffs(items){
+ for(let i=0;i<distances.length;i++){
+  const sorted=items.filter(r=>r.scores[i]!==null).sort((a,b)=>b.scores[i]-a.scores[i]);
+  let rank=0;
+  sorted.forEach((row,k)=>{
+   if(!k||row.scores[i]!==sorted[k-1].scores[i])rank=k+1;
+   row.ranks[i]=rank;
+  });
+ }
+ return items.sort((a,b)=>(a.ranks[nominal]??Infinity)-(b.ranks[nominal]??Infinity));
+}
+function alanineScan(sites,grid){
+ const results=sites.map(site=>{
+  const near=centerContacts(site,grid);
+  const scores=near.map(ns=>{
+   if(site.aa==='A'||site.linked)return null;
+   const gain=preferenceChange(site.aa,'A',ns);
+   return gain===null?null:-gain;
+  });
+  return {site,near,scores,ranks:[null,null,null]};
+ });
+ return rankAtCutoffs(results);
+}
+function substitutionScan(row){
+ return rankAtCutoffs([...alphabet].filter(aa=>aa!==row.site.aa).map(aa=>({
+  aa,scores:row.near.map(ns=>row.site.linked?null:preferenceChange(row.site.aa,aa,ns)),ranks:[null,null,null]
+ })));
+}
+function seqForSite(sites,site,declared){
+ const idx=sites.indexOf(site),seq=sites.map(x=>x.aa).join('');
+ if(declared){
+  // PDB sequence numbering need not start at 1. Accept only a unique placement verified against every observed residue.
+  if(sites.every(s=>/^-?\d+$/.test(s.num))){
+   const first=Number(sites[0].num),offsets=sites.map(s=>Number(s.num)-first);
+   const okOrder=offsets.every((n,i)=>!i||n>offsets[i-1]);
+   if(okOrder){
+    const starts=[];
+    for(let j=0;j+offsets[offsets.length-1]<declared.length;j++)
+     if(sites.every((s,i)=>declared[j+offsets[i]]===s.aa))starts.push(j);
+    if(starts.length===1)return {seq:declared,index:starts[0]+offsets[idx],scope:'PDB SEQRES 체인 서열'};
+   }
+  }
+  if(declared===seq)return {seq,index:idx,scope:'PDB SEQRES 체인 서열'};
+ }
+ // Never stitch across coordinate gaps when SEQRES is absent or ambiguous.
+ const consecutive=(left,right)=>/^-?\d+$/.test(left.num)&&/^-?\d+$/.test(right.num)&&Number(right.num)===Number(left.num)+1&&!right.breakBefore;
+ let a=idx,b=idx;
+ while(a>0&&consecutive(sites[a-1],sites[a]))a--;
+ while(b+1<sites.length&&consecutive(sites[b],sites[b+1]))b++;
+ return {seq:seq.slice(a,b+1),index:idx-a,scope:'좌표상 연속 구간 '+sites[a].num+'–'+sites[b].num+' (전체 체인 미확인)'};
+}
+function rankText(row){
+ const ranks=row.ranks.filter(n=>n!==null);
+ return ranks.length?Math.min(...ranks)+'–'+Math.max(...ranks)+'위 ('+ranks.length+'/3 조건)':'—';
+}
+function displayScore(x){return x===null?'산출 불가':(x>0?'+':'')+(x/100).toFixed(2)}
+function cells(body,values){
+ const row=body.insertRow();for(const value of values)row.insertCell().textContent=value;
+ return row;
+}
+let designRows=[],chosenSite,variants=[],sequenceContext,measuredKd=new Map(),measuredText='';
+function clearDesign(){
+ designRows=[];chosenSite=null;variants=[];el('designResults').hidden=true;
+ el('designStatus').textContent='';el('designCheck').textContent='';el('validationDetail').hidden=true;
+ clearCombination();
+}
+function scoreBar(row,score,max){
+ if(score===null||!max)return;
+ const ink=document.createElement('i');ink.style.width=(48*Math.abs(score)/max)+'px';
+ ink.style.marginLeft='8px';ink.style.verticalAlign='middle';ink.style.background=score>=0?'#227768':'#af6744';
+ row.cells[2].append(ink);
+}
+function runDesign(){
+ clearDesign();
+ const sites=[...complex.get(el('partner').value).values()];
+ const a=el('start').selectedIndex,b=el('end').selectedIndex;
+ if(a<0||b<a){el('designStatus').textContent='시작과 끝 위치를 확인하세요.';return}
+ const grid=indexCenters(complex.get(el('target').value).values());
+ designRows=alanineScan(sites.slice(a,b+1),grid);
+ const eligible=designRows.filter(r=>r.ranks[nominal]!==null);
+ el('designStatus').textContent=designRows.length+'개 위치 중 '+eligible.length+'개 알라닌 치환 점수 계산. 실험 Kd는 순위에 사용하지 않습니다.';
+ el('alanineNote').textContent=eligible.some(r=>r.scores[1]>0)?'선호도 감소가 큰 위치부터 표시합니다.':'이 범위에서는 선호도가 감소하는 알라닌 치환을 찾지 못했습니다.';
+ const max=eligible.reduce((m,r)=>Math.max(m,Math.abs(r.scores[1])),0);
+ const body=el('alaRows');body.replaceChildren();
+ for(const r of designRows){
+  let value=displayScore(r.scores[nominal]);
+  if(r.site.linked)value='이황화 결합 위치';
+  else if(r.site.aa==='A')value='원래 A';
+  else if(!r.site.center)value='대표 원자 누락';
+  else if(!r.near[nominal].length)value='접촉 없음';
+  const line=cells(body,[r.ranks[nominal]??'—',r.site.aa+r.site.num,value,r.near[nominal].length,rankText(r)]);scoreBar(line,r.scores[1],max);
+ }
+ const select=el('designSite');select.replaceChildren(...designRows.map((r,i)=>new Option(r.site.aa+r.site.num,i)));
+ el('designResults').hidden=false;showDesignSite();renderCharts();
+}
+function showDesignSite(){
+ chosenSite=designRows[el('designSite').selectedIndex];if(!chosenSite)return;
+ const site=chosenSite.site,sites=[...complex.get(el('partner').value).values()];
+ sequenceContext=seqForSite(sites,site,complex.declared?.get(el('partner').value));
+ variants=substitutionScan(chosenSite);
+ const top=variants[0];
+ const notes=top.scores[nominal]===null?'이 위치에서 순위를 산출할 근거가 없습니다.':
+  top.scores[nominal]<=0?'원래 잔기보다 높은 점수를 받은 치환이 없습니다.':'원래 잔기보다 점수가 높은 변이 '+variants.filter(v=>v.scores[nominal]>0).length+'종.';
+ el('siteInfo').textContent=site.aa+site.num+' · 6 Å 접촉 '+chosenSite.near[nominal].length+'개. '+notes;
+ const body=el('variantRows');body.replaceChildren();
+ const max=variants.reduce((m,r)=>Math.max(m,Math.abs(r.scores[1]??0)),0);
+ for(const r of variants){
+  const line=cells(body,[r.ranks[nominal]??'—',site.aa+site.num+'→'+r.aa,displayScore(r.scores[nominal]),rankText(r)]);scoreBar(line,r.scores[1],max);
+ }
+ el('designAA').replaceChildren(...variants.map(r=>new Option(site.aa+site.num+'→'+r.aa,r.aa)));showDesignSequence();
+ if(el('positionData').value.trim())validateDesign();else el('designCheck').textContent='';
+}
+function variantSequence(aa){
+ const {seq,index}=sequenceContext;
+ return seq.slice(0,index)+aa+seq.slice(index+1);
+}
+function showDesignSequence(){
+ const aa=el('designAA').value;
+ el('addVariant').disabled=variants.find(r=>r.aa===aa).scores[nominal]===null;
+ el('seqScope').textContent=sequenceContext.scope+' · '+sequenceContext.seq.length+'잔기';
+ const {seq,index}=sequenceContext,mark=document.createElement('mark');
+ mark.textContent=aa;mark.title=chosenSite.site.aa+chosenSite.site.num+'→'+aa;
+ el('designSeq').replaceChildren(seq.slice(0,index),mark,seq.slice(index+1));
+ const wt=chosenSite.site.aa,terms=chosenSite.near[1].map(t=>{
+  const j=pairOrder.indexOf(t.aa),v=pairHundredths[pairOrder.indexOf(aa)][j],w=pairHundredths[pairOrder.indexOf(wt)][j];
+  return t.aa+t.num+' ('+(v/100).toFixed(2)+' − '+(w/100).toFixed(2)+')';
+ });
+ const selected=variants.find(r=>r.aa===aa);
+ el('scoreTrace').textContent=selected.scores[1]===null?'이 치환은 점수를 산출할 수 없습니다.':'각 상대 잔기의 변이 접촉 선호도 − 기준 접촉 선호도: '+terms.join(' + ')+' = '+displayScore(selected.scores[1])+'.';
+}
+function saveDesign(){
+ if(!chosenSite)return;
+ const site=chosenSite.site;
+ const rows=[['target_chain','mutant_chain','position','wt','mutant','rank_6A','gain_6A','rank_5_5A','rank_6_5A','sequence_scope','sequence']];
+ for(const r of variants)rows.push([el('target').value,el('partner').value,site.num,site.aa,r.aa,r.ranks[1],r.scores[1]===null?'':r.scores[1]/100,r.ranks[0],r.ranks[2],sequenceContext.scope,variantSequence(r.aa)]);
+ const quote=s=>'"'+String(s??'').replaceAll('"','""')+'"';
+ const blob=new Blob(['\uFEFF',rows.map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='single-site-'+site.aa+site.num+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function compareRanks(pairs){
+ if(pairs.length<2)return '순위를 비교하려면 측정값이 2개 이상 필요합니다.';
+ const predicted=tiedRanks(pairs.map(r=>r.score)),observed=tiedRanks(pairs.map(r=>r.obs));
+ const mid=(pairs.length+1)/2;let xx=0,yy=0,xy=0;
+ for(let i=0;i<pairs.length;i++){const x=predicted[i]-mid,y=observed[i]-mid;xx+=x*x;yy+=y*y;xy+=x*y}
+ const rho=xx&&yy?(xy/Math.sqrt(xx*yy)).toFixed(2):'산출 불가';
+ const bestObserved=Math.max(...observed), leaders=pairs.filter((_,i)=>observed[i]===bestObserved);
+ const bestModel=Math.max(...predicted), modelFirst=pairs.filter((_,i)=>predicted[i]===bestModel);
+ const topText=modelFirst.map(r=>r.label+' (실험 '+(1+pairs.filter(p=>p.obs>r.obs).length)+'위)').join(', ');
+ return '측정·계산 가능한 '+pairs.length+'개끼리 비교한 순위상관 ρ = '+rho+'. 실험 최상위 변이: '+leaders.map(r=>r.label+' (모델 '+(1+pairs.filter(p=>p.score>r.score).length)+'위)').join(', ')+'. 모델 최상위: '+topText+'.';
+}
+function renderMeasuredRows(bodyId,rows){
+ const body=el(bodyId);body.replaceChildren();
+ const ordered=rows.slice().sort((a,b)=>b.obs-a.obs);
+ let rank=0;
+ ordered.forEach((r,i)=>{
+  if(i===0||r.obs!==ordered[i-1].obs)rank=i+1;
+  cells(body,[r.label,displayScore(r.score),r.wt,r.mutant,rank]);
+ });
+ if(!ordered.length){const cell=body.insertRow().insertCell();cell.colSpan=5;cell.textContent='이 비교에 사용할 실험값이 없습니다.'}
+}
+function validateDesign(){
+ el('validationDetail').hidden=true;
+ if(!chosenSite){el('designCheck').textContent='먼저 알라닌 스캔을 실행하세요.';return}
+ try{
+  const m=positionLookup(el('positionData').value,[...complex.get(el('partner').value).values()]);
+  if(measuredText!==el('positionData').value){
+   measuredKd=m;measuredText=el('positionData').value;el('mapMode').options[1].disabled=false;
+   if(el('mapMode').value==='kd')renderCharts();
+  }
+  const pair=(r,k,score,sign,label)=>{
+   const val=m.get(k);
+   if(val)r.push({score,label,...val,obs:sign*(Math.log2(val.wt)-Math.log2(val.mutant))});
+  };
+  const ala=[],sat=[],site=chosenSite.site;
+  for(const r of designRows)pair(ala,r.site.num+':A',r.scores[1],-1,r.site.aa+r.site.num+'A');
+  for(const r of variants)pair(sat,site.num+':'+r.aa,r.scores[1],1,site.aa+site.num+r.aa);
+  const scoredA=ala.filter(r=>r.score!==null),scoredSite=sat.filter(r=>r.score!==null);
+  el('designCheck').textContent='① 알라닌 위치 순위: 측정 '+ala.length+'개 중 구조와 대조 '+scoredA.length+'개. '+compareRanks(scoredA)+'\n② '+site.aa+site.num+' 치환 순위: 측정 '+sat.length+'/19종, 구조와 대조 '+scoredSite.length+'종. '+compareRanks(scoredSite);
+  renderMeasuredRows('verifyAla',ala);renderMeasuredRows('verifySite',sat);el('validationDetail').hidden=false;
+ }catch(error){clearMeasurements();el('designCheck').textContent=error.message}
+}
+el('scanA').onclick=runDesign;el('designSite').onchange=showDesignSite;el('designAA').onchange=showDesignSequence;
+el('saveDesign').onclick=saveDesign;el('checkRanks').onclick=validateDesign;
+
+</script>
+<script src="scan-visuals.js"></script>
+<script src="sidechains.js"></script>
+<script src="scan-structure.js"></script>
+</html>

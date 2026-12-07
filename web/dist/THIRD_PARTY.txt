@@ -1,5 +1,0 @@
-Browser runtime: Pyodide 0.28.3, https://github.com/pyodide/pyodide/tree/0.28.3
-Official binary distribution: https://cdn.jsdelivr.net/pyodide/v0.28.3/full/
-License: Mozilla Public License 2.0 (Pyodide). Corresponding upstream sources and licensing notices are in the tagged repository.
-Python runtime: CPython 3.13.2, https://github.com/python/cpython/tree/v3.13.2 (Python Software Foundation license and applicable notices).
-Scientific packages are bundled as unmodified Pyodide wheels. Each wheel retains its own package metadata and license files; exact versions, dependencies and upstream wheel hashes are in runtime/pyodide-lock.json. See https://pyodide.org/en/0.28.3/usage/downloading-and-deploying.html for the upstream release layout.
