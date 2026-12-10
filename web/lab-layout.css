@@ -1,0 +1,83 @@
+:root {
+  --paper: #edf2f3;
+  --line: #d6e0e4;
+  --quiet: #f3f7f8;
+  --label: #bfe6e3;
+  --font: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); font: 1rem/1.7 var(--font); word-break: keep-all; }
+main { width: min(100%, 1220px); margin-inline: auto; padding: clamp(12px, 3vw, 38px); }
+h1, h2, h3 { line-height: 1.28; letter-spacing: -.02em; text-wrap: balance; }
+h2, h3 { margin: 0 0 .75rem; }
+h2 { font-size: clamp(1.2rem, 2.1vw, 1.48rem); }
+h3 { font-size: 1.16rem; }
+p { margin-block: .55em 1em; overflow-wrap: anywhere; }
+p:last-child { margin-bottom: 0; }
+a { color: #0d5c59; text-underline-offset: .2em; }
+button, select, input, textarea { font: inherit; }
+button, select, input { max-width: 100%; }
+button, select, input, a, summary { touch-action: manipulation; }
+:where(button, input, select, textarea, summary, a, [tabindex]):focus-visible { outline: 3px solid #9c5515; outline-offset: 3px; }
+button { min-height: 42px; padding: .42rem .85rem; border: 1px solid transparent; border-radius: 6px; background: var(--teal); color: white; cursor: pointer; font-weight: 650; }
+button:not(:disabled):hover { filter: brightness(.92); }
+select, input:not([type=file]), textarea { background: white; color: var(--ink); border: 1px solid #8299a3; border-radius: 6px; padding: .42rem .65rem; }
+select, input:not([type=file]) { min-height: 42px; }
+input[type=file] { min-width: 0; padding: .5rem; border: 1px dashed #819aa6; border-radius: 8px; background: var(--quiet); }
+input::file-selector-button { font: inherit; padding: .43rem .65rem; margin-inline-end: .6rem; border: 1px solid #8299a3; border-radius: 5px; background: white; color: var(--ink); cursor: pointer; }
+textarea { display: block; width: 100%; margin: .6rem 0; }
+small { color: var(--secondary); }
+code { overflow-wrap: anywhere; }
+summary { min-height: 44px; padding-block: .5rem; font-weight: 700; }
+.skip-link { position: absolute; top: .5rem; left: .5rem; z-index: 5; padding: .55rem .8rem; background: white; transform: translateY(-150%); }
+.skip-link:focus { transform: none; }
+
+.masthead { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: clamp(25px, 5vw, 65px); background: #142c3b; border-radius: 18px 18px 0 0; color: #fff; }
+.masthead h1 { margin: .32rem 0 .62rem; font-size: clamp(1.94rem, 4.5vw, 3.5rem); letter-spacing: -.022em; }
+.masthead p { color: #d7e8ed; }
+.masthead .lab-label { color: var(--label); font-size: .875rem; font-weight: 700; }
+.matrix-motif { width: min(22vw, 232px); height: 120px; flex-shrink: 0; background-image: linear-gradient(90deg,#587382ae 1px,transparent 1px),linear-gradient(#587382ae 1px,transparent 1px),linear-gradient(135deg,transparent 10%,#4e938e 50%,#d29d6b 82%); background-size: 20px 20px,20px 20px,100% 100%; mask-image: linear-gradient(90deg,transparent,black 40%); }
+.model-note { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .9rem; padding: .8rem clamp(18px, 5vw, 65px); border-radius: 0 0 10px 10px; background: #dfedef; color: #254754; font-size: .94rem; }
+.model-note p { margin: 0; }
+.input-panel { background: white; border-radius: 12px; margin: 1.35rem 0; padding: clamp(17px, 3.2vw, 36px); }
+.input-layout { display: grid; grid-template-columns: minmax(0,1.55fr) minmax(0,1fr); gap: clamp(16px, 3vw, 32px); align-items: start; }
+.field { display: grid; gap: .28rem; font-weight: 650; }
+.field :is(input,select) { width: 100%; font-weight: 450; }
+.example-guide { background: var(--quiet); border-left: 3px solid #548888; padding: 1rem 1.15rem; }
+.example-guide h3, .example-guide p { margin: 0 0 .4rem; }
+.example-guide p, .example-guide dd { font-size: .9rem; color: var(--secondary); }
+.example-guide dl { margin: 0; }
+.example-guide dl > div { border-top: 1px solid var(--line); padding: .4rem 0; }
+.example-guide dd { margin: 0; font-variant-numeric: tabular-nums; }
+#chains { margin-top: 1.55rem; padding-top: 1.35rem; border-top: 1px solid var(--line); }
+.chain-fields { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .8rem; margin: 1rem 0; }
+#pdbStatus, #designStatus, #designCheck { color: #304e5b; font-weight: 600; }
+#pdbStatus:empty, #designStatus:empty { margin: 0; }
+.results-header { border-top: 1px solid var(--line); margin-top: 1.55rem; padding-top: 1.35rem; }
+.result-nav { position: sticky; z-index: 4; top: 0; display: flex; flex-wrap: wrap; gap: .25rem .65rem; padding: .35rem .7rem; margin: 0 0 1.15rem; border: 1px solid var(--line); border-radius: 8px; background: #f3f7f8; }
+.result-nav a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .25rem; font-weight: 650; }
+.result-panel { min-width: 0; padding: clamp(14px, 2.6vw, 25px); border-color: var(--line); border-radius: 8px; margin-bottom: 1rem; }
+.result-panel h3[id], #kdInput, :focus-visible { scroll-margin-top: 72px; }
+.result-panel p:not(.chart-detail), #kdInput p { max-width: 72ch; }
+details { border-top: 1px solid var(--line); margin-top: .9rem; padding-top: .2rem; }
+.scroll { max-height: 290px; overflow: auto; margin: .7rem 0 1rem; }
+table { width: 100%; }
+.scroll table { min-width: max-content; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.scroll :is(th,td) { padding: .43rem .65rem; text-align: left; border-bottom: 1px solid var(--line); }
+.scroll th { position: sticky; top: 0; background: var(--quiet); }
+#designSeq, #comboSeq { display: block; overflow-wrap: anywhere; background: var(--quiet); border-radius: 6px; padding: .75rem; font: .9rem/1.7 ui-monospace, monospace; margin: .6rem 0; }
+#designCheck { white-space: pre-line; }
+#sourceLabel { display: block; }
+.heat-cell, .sense-column { min-height: 0; }
+.heat-cell:focus-visible { outline: 3px solid #171a1c; outline-offset: -4px; box-shadow: inset 0 0 0 2px white; }
+#emptyCombo, #resetView, #focusCombo, #saveView { background: white; color: var(--teal); border-color: #8299a3; }
+
+@media (max-width: 680px) {
+  .input-layout { grid-template-columns: minmax(0,1fr); }
+  .chain-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .matrix-motif { display: none; }
+  .masthead { padding-inline: 20px; }
+  .result-nav { position: static; }
+  .result-panel h3[id], #kdInput, :focus-visible { scroll-margin-top: 12px; }
+}
