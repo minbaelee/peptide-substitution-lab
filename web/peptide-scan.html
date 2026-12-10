@@ -1,43 +1,82 @@
 <!doctype html>
-<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>알라닌 스캔과 단일 치환 설계</title>
-<style>
-*{box-sizing:border-box}body{font:16px/1.55 system-ui,sans-serif;background:#f4f7f7;color:#193334;margin:0}main{max-width:1160px;margin:auto;padding:24px}section{background:white;padding:20px;border-radius:12px;margin:14px 0}h1,h2{line-height:1.2}textarea{width:100%;font:14px monospace}button,select,input{padding:6px;margin:4px}button{background:#135e59;color:white;border:0;border-radius:4px;padding:9px;cursor:pointer}td,th{text-align:left;padding:4px 8px;border-bottom:1px solid #ddd}table{width:100%}i{display:inline-block;background:#24756f;height:12px}code{overflow-wrap:anywhere}#err{color:#932c18}
-.scroll{max-height:290px;overflow:auto;margin:12px 0 18px}.scroll th{position:sticky;top:0;background:#eef5f1}.scroll td,.scroll th{font-variant-numeric:tabular-nums}#designSeq{display:block;overflow-wrap:anywhere;background:#edf4ef;padding:12px;font-family:monospace}#design small{display:block;margin:10px}#designCheck{white-space:pre-line}#design h2{margin-top:28px}</style>
-<link rel="stylesheet" href="scan-visuals.css"><main><header class="masthead"><h1>아미노산 치환 지도</h1><p>복합체의 치환 효과를 비교하고, 민감한 위치와 후보 조합을 구조에서 살펴봅니다.</p></header>
-<section><h2>복합체 구조 열기</h2><p>두 결합 상대가 함께 들어 있는 PDB를 선택하세요. 파일은 이 기기에서 읽습니다.</p>
-<p><a href="examples/1JDH.pdb" download>시연용 1JDH 구조</a> · <a href="examples/1R0R.pdb" download>독립 검증용 1R0R 구조</a></p><label>PDB 파일 <input type="file" id="pdbFile" accept=".pdb,.ent"></label>
-<p role="status" id="pdbStatus"></p><div id="chains" hidden>
-<label>고정할 체인 <select id="target"></select></label><label>치환할 체인 <select id="partner"></select></label>
-<div><label>시작 잔기 <select id="start"></select></label><label>끝 잔기 <select id="end"></select></label></div>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#edf2f3">
+  <meta name="description" content="복합체 구조의 치환 점수를 히트맵으로 읽고 실험 Kd와 비교하는 펩타이드 연구실.">
+  <title>펩타이드 치환 연구실</title>
+  <link rel="stylesheet" href="scan-visuals.css">
+  <link rel="stylesheet" href="lab-layout.css">
+</head>
+<body>
+<a class="skip-link" href="#pdbFile">PDB 입력으로 건너뛰기</a>
+<main>
+<header class="masthead">
+  <div><p class="lab-label">구조 분석 워크벤치</p><h1>펩타이드 치환 연구실</h1><p>복합체 구조의 치환 점수를 히트맵으로 읽고, 실험으로 측정한 Kd와 비교해요.</p></div>
+  <div class="matrix-motif" aria-hidden="true"></div>
+</header>
+<aside class="model-note"><strong>결과를 읽기 전에</strong><p>구조 점수는 접촉 선호도 지표예요. 실제 결합력이나 접힘을 직접 예측하지 않아요.</p></aside>
+<section class="input-panel" aria-labelledby="inputHeading">
+<div class="input-layout">
+  <div>
+    <h2 id="inputHeading">01. 복합체 구조 열기</h2>
+    <p>결합 상대의 좌표가 함께 들어 있는 PDB를 선택해 주세요. 파일은 브라우저에서만 읽어요.</p>
+    <label class="field">PDB 파일 <input type="file" id="pdbFile" name="pdbFile" accept=".pdb,.ent"></label>
+    <p role="status" id="pdbStatus"></p>
+  </div>
+  <aside class="example-guide" aria-labelledby="exampleHeading">
+    <h3 id="exampleHeading">예제로 시작하기</h3>
+    <p>파일을 내려받아 PDB 입력에서 열고, 아래 체인과 범위를 선택해 주세요.</p>
+    <dl>
+      <div><dt><a href="examples/1JDH.pdb" download>1JDH PDB 받기</a></dt><dd>고정 A / 치환 B / E17–F21</dd></div>
+      <div><dt><a href="examples/1A22.pdb" download>1A22 PDB 받기</a></dt><dd>고정 B / 치환 A / Y164–I179</dd></div>
+    </dl>
+  </aside>
+</div>
+<div id="chains" hidden>
+<h2>02. 체인과 분석 범위 선택</h2>
+<div class="chain-fields">
+  <label class="field">고정 체인 <select id="target"></select></label><label class="field">치환 체인 <select id="partner"></select></label>
+  <label class="field">시작 잔기 <select id="start"></select></label><label class="field">끝 잔기 <select id="end"></select></label>
+</div>
 <div id="design">
 <button id="scanA">선택 범위 분석</button>
 <p id="designStatus" role="status"></p>
 <div id="designResults" hidden>
-<h2>치환 히트맵</h2>
+<div class="results-header"><h2>03. 분석 결과</h2><p>히트맵에서 칸을 고르면 해당 위치의 상세 표가 함께 바뀌어요.</p></div>
+<nav class="result-nav" aria-label="분석 결과 목차">
+  <a href="#mapHeading">히트맵</a><a href="#sensitivityHeading">잔기 민감도</a><a href="#siteHeading">위치 상세</a><a href="#comboHeading">후보 조합·3D</a><a href="#kdInput" id="openKd">실험 Kd 비교</a>
+</nav>
+<section class="result-panel" aria-labelledby="mapHeading">
+<h3 id="mapHeading">치환 히트맵</h3>
 <div class="chart-tools">
 <label>색상에 표시할 값 <select id="mapMode"><option value="model">예측 · 접촉 선호도 변화</option><option value="kd" disabled>실험 · 친화도 변화 (Kd)</option></select></label>
-<a href="#kdInput" id="openKd">측정값 불러오기</a>
 </div>
 <p id="heatInfo" class="chart-note"></p>
-<div class="heat-scroll" id="heatScroll"><table id="heatmap" aria-label="아미노산 치환 히트맵"></table></div>
+<div class="heat-scroll" id="heatScroll" tabindex="0" role="region" aria-labelledby="mapHeading"><table id="heatmap" aria-label="아미노산 치환 히트맵"></table></div>
 <div id="heatLegend" class="heat-key"></div>
 <p id="cellInfo" class="chart-detail" role="status">칸을 선택하면 치환과 변화량을 확인할 수 있습니다.</p>
-<h2>잔기 위치별 민감도</h2>
+</section>
+<section class="result-panel" aria-labelledby="sensitivityHeading">
+<h3 id="sensitivityHeading">잔기 위치별 민감도</h3>
 <p id="sensitivityInfo" class="chart-note"></p>
 <div id="sensitivityPlot" class="sensitivity-plot" aria-label="잔기 위치별 민감도"></div>
 <p id="sensitivityDetail" class="chart-detail" aria-live="polite"></p>
 <details><summary>알라닌 스캔 순위 보기</summary>
 <p>각 위치를 A로 바꿨을 때 계면 접촉 선호도가 얼마나 떨어지는지 계산합니다. 양수가 클수록 결합에 중요할 것으로 추정하는 후보입니다.</p>
-<p id="alanineNote"></p><div class="scroll"><table><thead><tr><th>순위</th><th>위치</th><th>선호도 감소</th><th>접촉 수</th><th>거리별 순위¹</th></tr></thead><tbody id="alaRows"></tbody></table></div>
+<p id="alanineNote"></p><div class="scroll" tabindex="0" role="region" aria-label="알라닌 스캔 순위 표"><table><thead><tr><th>순위</th><th>위치</th><th>선호도 감소</th><th>접촉 수</th><th>거리별 순위¹</th></tr></thead><tbody id="alaRows"></tbody></table></div>
 </details>
-<h2>선택한 위치의 후보 19종</h2>
+</section>
+<section class="result-panel" aria-labelledby="siteHeading">
+<h3 id="siteHeading">선택한 위치의 후보 19종</h3>
 <label>비교할 위치 <select id="designSite"></select></label><p id="siteInfo"></p>
 <p>이 표의 양수는 원래 잔기보다 높은 접촉 선호도를 뜻합니다. 순위는 19개 변이끼리 비교합니다. 원래 잔기의 기준 점수는 0입니다.</p>
-<div class="scroll"><table><thead><tr><th>순위</th><th>치환</th><th>선호도 변화</th><th>거리별 순위¹</th></tr></thead><tbody id="variantRows"></tbody></table></div>
+<div class="scroll" tabindex="0" role="region" aria-label="선택한 위치의 치환 순위 표"><table><thead><tr><th>순위</th><th>치환</th><th>선호도 변화</th><th>거리별 순위¹</th></tr></thead><tbody id="variantRows"></tbody></table></div>
 <label>후보 서열 <select id="designAA"></select></label><p id="seqScope"></p><output id="designSeq"></output>
 <button id="saveDesign">19개 서열과 순위 CSV 저장</button><details><summary>선택한 후보의 점수 계산</summary><p id="scoreTrace"></p></details>
-<h2>후보 조합과 복합체 3D</h2>
+</section>
+<section class="result-panel" aria-labelledby="comboHeading">
+<h3 id="comboHeading">후보 조합과 복합체 3D</h3>
 <p>선택한 치환을 조합에 담거나, 원하는 수만큼 점수가 양수인 위치별 상위 변이를 모을 수 있습니다.</p>
 <div class="chart-tools">
 <button id="addVariant" type="button">선택한 치환 담기</button>
@@ -59,6 +98,7 @@
 <p id="viewerStatus" class="chart-note" role="status"></p>
 </div>
 <p><b>순위의 실험 근거</b>　독립 예제 1R0R의 L18에서 19종과 비교한 순위상관은 −0.04였습니다. 새 위치의 상위 후보에는 실험 검증이 필요합니다.</p><small>¹ 접촉 거리 5.5, 6.0, 6.5 Å에서의 순위 범위입니다. 6.0 Å가 기본입니다. 조건에 따른 민감도이며 실험 적중 확률은 산출하지 않습니다.</small>
+</section>
 </div>
 <details><summary>점수 계산과 해석 범위</summary><p>각 잔기의 Cβ(글리신은 Cα) 사이 거리가 6 Å 미만인 상대 잔기를 찾습니다. Glaser 등의 논문 표 IV에 있는 20×20 계면 선호도에서 각 쌍의 값을 읽어 더합니다. 기본 구조의 좌표를 고정하고 치환 종류만 바꿉니다. 시스테인 쌍은 비공유 접촉 계수 1.73을 쓰며 PDB에 SSBOND로 기록된 위치는 스캔에서 제외합니다. 실제 접힘, 새로운 곁사슬 자세, 공유결합 형성, 고리 재배치, 절대 Kd는 모델링하지 않습니다. 조합 점수는 개별 치환 점수의 합이며 변이 간 상호작용은 별도 계산이 필요합니다. <a href="https://pubmed.ncbi.nlm.nih.gov/11276079/">선호도 표의 원 논문</a></p></details>
 </div>
@@ -432,4 +472,5 @@ el('saveDesign').onclick=saveDesign;el('checkRanks').onclick=validateDesign;
 <script src="scan-visuals.js"></script>
 <script src="sidechains.js"></script>
 <script src="scan-structure.js"></script>
+</body>
 </html>
