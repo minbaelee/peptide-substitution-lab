@@ -31,7 +31,9 @@
 
 **상위 후보 담기**는 각 위치에서 가장 높은 양수의 변이를 하나 고른 뒤, 그중 점수가 높은 위치를 지정한 수만큼 담는다. 조합 점수는 단일 치환 점수의 합이다. 두 치환의 상호작용이나 실제 조합 친화도는 이 합에 반영되지 않는다. 화면의 수동 선택으로 치환을 바꿀 수 있고, 연결된 서열은 FASTA로 저장할 수 있다.
 
-3D는 고정 체인과 치환 체인을 원래 PDB 좌표에 표시한다. 바뀐 잔기의 주사슬은 유지하고, Biopython 표준 내부 좌표에서 만든 곁사슬을 주사슬에 맞춰 배치한다. 에너지 최소화와 충돌 제거를 거치지 않은 템플릿 기반 모형이므로 접힘 예측과 구조 검증에는 별도 도구가 필요하다. 브라우저의 WebGL로 회전·확대할 수 있으며 회전한 화면을 1920×1080 이상 PNG로 저장한다. [Biopython 내부 좌표](https://biopython.org/docs/1.85/Tutorial/chapter_pdb.html) · [3Dmol.js](https://3dmol.csb.pitt.edu/doc/GLViewer.html)
+3D는 고정 체인과 치환 체인을 원래 PDB 좌표에 표시한다. 바뀐 잔기의 주사슬은 유지하고, Biopython 표준 내부 좌표에서 만든 곁사슬을 주사슬에 맞춰 배치한다. 에너지 최소화와 충돌 제거를 거치지 않은 템플릿 기반 모형이므로 접힘 예측과 구조 검증에는 별도 도구가 필요하다. [Biopython 내부 좌표](https://biopython.org/docs/1.85/Tutorial/chapter_pdb.html) · [3Dmol.js](https://3dmol.csb.pitt.edu/doc/GLViewer.html)
+
+**3D 모형 보기 → PDB 저장**으로 화면에 쓴 두 체인의 좌표를 `candidate-structure.pdb`로 저장한다. 조합에 치환을 담지 않고 저장하면 `reference-structure.pdb`가 나온다. 파일의 `REMARK 900`에는 모형 생성 방식과, 좌표 부족으로 곁사슬을 배치하지 못한 위치가 기록된다. 브라우저에서 WebGL 표시가 실패해도 좌표 생성에 성공하면 PDB를 저장할 수 있다. 회전한 화면은 **고해상도 PNG 저장**으로 따로 저장한다.
 
 ## 새 복합체와 실험표
 

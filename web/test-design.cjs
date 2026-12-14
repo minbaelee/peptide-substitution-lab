@@ -116,4 +116,8 @@ test('top substitutions produce a combined sequence and preserve template backbo
     line.slice(22,27).trim()==='21' && line.slice(12,16).trim()===name);
   assert.equal(atom(structure.pdb,'CA').slice(30,54),atom(read('examples/1JDH.pdb'),'CA').slice(30,54));
   assert.equal(atom(structure.pdb,'CH2').slice(17,20),'TRP');
+  assert.match(structure.pdb,/^REMARK 900 TEMPLATE-BASED MUTATION MODEL/);
+  const reloaded=model.parseComplex(structure.pdb);
+  assert.deepEqual([...reloaded.keys()],['A','B']);
+  assert.equal(reloaded.get('B').get('21').aa,'W');
 });

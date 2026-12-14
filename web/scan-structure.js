@@ -18,8 +18,10 @@ function candidateSequence(sites, declared, substitutions) {
 }
 
 function closePreview() {
+  previewModel = null;
   el('previewSection').hidden = true;
   el('viewerStatus').textContent = '';
+  el('saveModelPdb').disabled = true;
   el('saveView').disabled = true;
   el('focusCombo').disabled = true;
   el('resetView').disabled = true;
@@ -188,7 +190,13 @@ function coordinateModel(pdb,target,partner,substitutions) {
     }
   }
   if (serial > 99999) throw Error('PDB 형식으로 표시할 수 있는 원자 수를 넘었습니다.');
-  return {pdb:output.join('\n') + '\nEND\n',skipped};
+  const remarks = substitutions.length ? [
+    'REMARK 900 TEMPLATE-BASED MUTATION MODEL FROM PEPTIDE SUBSTITUTION LAB',
+    'REMARK 900 INPUT BACKBONE FIXED; STANDARD SIDE CHAIN COORDINATES PLACED.',
+    'REMARK 900 NO ENERGY MINIMIZATION OR EXPERIMENTAL STRUCTURE VALIDATION.',
+    ...skipped.map(position => 'REMARK 900 SIDE CHAIN NOT MODELED AT CHAIN ' + partner + ' RESIDUE ' + position)
+  ] : ['REMARK 900 REFERENCE COORDINATES FROM TWO SELECTED INPUT PDB CHAINS.'];
+  return {pdb:[...remarks,...output,'END'].join('\n') + '\n',skipped};
 }
 
 function renderModel(destination,pdb,changed) {
@@ -206,15 +214,18 @@ function renderModel(destination,pdb,changed) {
 
 function showPreview() {
   el('previewSection').hidden = false;
+  previewModel = null;
+  el('saveModelPdb').disabled = true;
   try {
-    const lib = window.$3Dmol;
-    if (!lib) throw Error('동봉한 3Dmol.js 파일을 찾을 수 없습니다. ZIP을 모두 풀고 다시 여세요.');
     const substitutions = [...combination.values()];
     const model = coordinateModel(sourcePdb,el('target').value,el('partner').value,substitutions);
+    previewModel = model.pdb;
+    el('saveModelPdb').disabled = false;
+    const lib = window.$3Dmol;
+    if (!lib) throw Error('동봉한 3Dmol.js 파일을 찾을 수 없습니다. ZIP을 모두 풀고 다시 여세요.');
     if (!viewer) viewer = lib.createViewer(el('comboViewer'),{backgroundColor:'#f3f7fa',antialias:true});
     if (!viewer) throw Error('이 브라우저에서 WebGL 3D를 열 수 없습니다.');
     previewSelection = renderModel(viewer,model.pdb,substitutions);
-    previewModel = model.pdb;
     viewer.resize();
     viewer.zoomTo();
     viewer.render();
@@ -230,8 +241,16 @@ function showPreview() {
     el('saveView').disabled = true;
     el('focusCombo').disabled = true;
     el('resetView').disabled = true;
-    el('viewerStatus').textContent = error.message;
+    el('viewerStatus').textContent = error.message + (previewModel ? ' 생성한 좌표는 PDB로 저장할 수 있습니다.' : '');
   }
+}
+
+function saveStructurePdb() {
+  if (!previewModel) return;
+  const name = combination.size ? 'candidate-structure.pdb' : 'reference-structure.pdb';
+  const url = URL.createObjectURL(new Blob([previewModel],{type:'chemical/x-pdb'}));
+  downloadLink(url,name);
+  setTimeout(() => URL.revokeObjectURL(url),1000);
 }
 
 function saveStructureImage() {
@@ -260,6 +279,7 @@ el('saveCombo').onclick = saveCombination;
 el('showPreview').onclick = showPreview;
 el('resetView').onclick = () => { viewer.setView(viewerHome); viewer.render(); };
 el('focusCombo').onclick = () => { viewer.zoomTo({index:previewSelection}); viewer.render(); };
+el('saveModelPdb').onclick = saveStructurePdb;
 el('saveView').onclick = saveStructureImage;
 new ResizeObserver(() => {
   if (viewer && !el('previewSection').hidden) { viewer.resize(); viewer.render(); }
